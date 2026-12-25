@@ -395,6 +395,15 @@ def parse_history(reply: Mapping[str, Any], tz: tzinfo = UTC) -> tuple[Point, ..
 
 # Basic access
 
+RUNNING = ("run", "walk", "hik")
+CYCLING = ("cycl", "bik", "ride")
+
+
+def _is_other_sport(kind: str | None, sport: str | None) -> bool:
+    """Whether an activity is clearly not for this sport's target. Xert has cycling and running profiles."""
+    others = CYCLING if "run" in (sport or "").lower() else RUNNING
+    return any(word in (kind or "").lower() for word in others)
+
 
 def parse_basic(
     info: Mapping[str, Any], activities: Mapping[str, Any], today: date, tz: tzinfo = UTC
@@ -405,7 +414,10 @@ def parse_basic(
         _load(summary.get("xss"))
         for ride, summary in rides
         # A flagged ride is left out of Xert's own figures.
-        if summary.get("flag") is not True and ride.start and ride.start.astimezone(tz).date() == today
+        if summary.get("flag") is not True
+        and not _is_other_sport(_text(summary.get("activity_type")), _text(info.get("sport")))
+        and ride.start
+        and ride.start.astimezone(tz).date() == today
     ]
     done = Load(*(_add(getattr(load, key) for load in todays) for key in ("low", "high", "peak", "total")))
     target = _load(info.get("target_xss"))

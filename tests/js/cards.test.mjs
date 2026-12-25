@@ -87,7 +87,7 @@ test("six cards and their editor are defined, and offered in the card picker", (
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 const hassWith = (accounts, details = DETAILS, calls = []) => ({
   states: {}, themes: { darkMode: true }, locale: { first_weekday: "monday" }, config: { time_zone: "UTC" },
-  callWS: async (msg) => { calls.push(msg); return msg.type === "xert/accounts" ? accounts : details; },
+  callWS: async (msg) => { calls.push(msg); return msg.type === "xert/accounts" ? structuredClone(accounts) : details; },
 });
 
 async function show(type, accounts, { config = {}, preview = false } = {}) {
@@ -114,6 +114,29 @@ test("an unknown account is said plainly", async () => {
   assert.match(text(card.shadowRoot.innerHTML), /Account not found/);
   const none = await show("xert-fitness-card", []);
   assert.match(text(none.shadowRoot.innerHTML), /No Xert account is connected/);
+});
+
+test("while Xert is down, the account isn't called missing, and the card fills in later", async () => {
+  const waiting = { ...FULL, state: "waiting" }, calls = [];
+  for (const config of [{}, { account: "xert" }]) {
+    const card = await show("xert-fitness-card", [waiting], { config });
+    assert.match(text(card.shadowRoot.innerHTML), /Waiting for Xert/);
+  }
+  const stopped = await show("xert-fitness-card", [{ ...FULL, state: "stopped" }]);
+  assert.match(text(stopped.shadowRoot.innerHTML), /needs attention/);
+
+  const card = new (defined.get("xert-fitness-card"))(), hass = hassWith([waiting], DETAILS, calls);
+  card.feed = new Feed();
+  card.setConfig({});
+  card.hass = hass;
+  await settle();
+  card.hass = { ...hass };
+  await settle();
+  assert.deepEqual(calls.map((c) => c.type), ["xert/accounts"]); // Nothing to read yet, and no hammering.
+  waiting.state = "ok";
+  card.feed.tick(Date.now() + 15000);
+  await settle();
+  assert.match(text(card.shadowRoot.innerHTML), /268 W/);
 });
 
 test("fitness: values with units, and no empty places on basic access", () => {

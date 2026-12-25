@@ -178,6 +178,27 @@ def test_basic_day_follows_the_riders_time_zone():
     assert today.done.total == 54
 
 
+@pytest.mark.parametrize(
+    ("sport", "kind", "done"),
+    [
+        ("Cycling", "Running", 0),
+        ("Cycling", "Trail Run", 0),
+        ("Cycling", "Mountain Biking", 54),
+        ("Cycling", None, 54),
+        ("Running", "Cycling", 0),
+        ("Running", "Virtual Ride", 0),
+        ("Running", "Running", 54),
+    ],
+)
+def test_basic_leaves_out_the_other_sport(sport, kind, done):
+    """Today's target is for one sport. A run doesn't fill a cycling target."""
+    activities = fixture("activity")
+    activities["activities"][0]["activity_type"] = kind
+    activities["activities"][0]["summary"]["activity_type"] = kind
+    _, today, _ = m.parse_basic(fixture("training_info") | {"sport": sport}, activities, TODAY)
+    assert today.done.total == done
+
+
 def test_basic_without_rides():
     _, today, ride = m.parse_basic(fixture("training_info"), {"activities": []}, TODAY)
     assert today.done == m.Load(0, 0, 0, 0)

@@ -328,6 +328,8 @@ const today = (hass, now) => {
   }
 };
 
+const running = (account) => (account.state ?? "ok") === "ok";
+
 export class Feed {
   constructor() {
     this.cards = new Set();
@@ -342,7 +344,8 @@ export class Feed {
   }
 
   wanted() {
-    return new Set([...this.cards].map((c) => chooseAccount(this.accounts, c.config || {}).account?.prefix).filter(Boolean));
+    return new Set([...this.cards].map((c) => chooseAccount(this.accounts, c.config || {}).account)
+      .filter((a) => a && running(a)).map((a) => a.prefix));
   }
 
   see(hass, card) {
@@ -377,7 +380,7 @@ export class Feed {
     const day = today(this.hass, now), details = [...this.details.values()];
     const starting = now - this.firstAt < 180000 && details.some((d) => "history" in d.updated && !d.updated.history);
     const nextDay = day && details.some((d) => d.today_date !== day);
-    if (this.failed || starting || nextDay || !this.accounts?.length || now - this.loadedAt > 900000) this.load();
+    if (this.failed || starting || nextDay || !this.accounts?.length || !this.accounts.every(running) || now - this.loadedAt > 900000) this.load();
   }
 }
 
@@ -521,6 +524,8 @@ class XertCard extends HTMLElement {
     if (status === "missing") return note("Account not found. Pick another one in this card's settings.");
     if (status === "none") return note("No Xert account is connected right now. Look under Settings, Devices & services, Pace Rider.");
     if (account && !sections.length) return this.preview ? note(EXPLAIN[this.constructor.sections[0]]) : "";
+    if (account?.state === "waiting") return note("Waiting for Xert. This fills in by itself.");
+    if (account?.state === "stopped") return note("This Xert account needs attention. Look under Settings, Devices & services, Pace Rider.");
     if (!details) return note("Reading from Xert…");
     const who = this.feed.accounts.length > 1 ? `<div class="who">${esc(account.name)}</div>` : "";
     const ctx = { details, account, ...rest };

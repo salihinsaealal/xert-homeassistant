@@ -71,17 +71,25 @@ def _shape(value):
         return [_shape(value[0])] if value else []
     if value is None or isinstance(value, bool):
         return "null" if value is None else "boolean"
-    return "number" if isinstance(value, (int, float)) else "string"
+    return "number" if isinstance(value, int | float) else "string"
 
 
 def _endpoints() -> list[str]:
     today = date.today()
     month, quarter = today - timedelta(days=30), today - timedelta(days=90)
     return [
-        "v2/user", "v2/training_info", "v2/training/status", "v2/training/targets", "v2/training/today?limit=5",
-        "v2/training/pacer", "v2/plan/progress", "v2/calendar",
+        "v2/user",
+        "v2/training_info",
+        "v2/training/status",
+        "v2/training/targets",
+        "v2/training/today?limit=5",
+        "v2/training/pacer",
+        "v2/plan/progress",
+        "v2/calendar",
         f"v2/activity?from={month}&to={today}&include_details=1",
-        "v2/fitness/history", f"v2/fitness/breakthroughs?from={quarter}", "training_info",
+        "v2/fitness/history",
+        f"v2/fitness/breakthroughs?from={quarter}",
+        "training_info",
     ]
 
 
@@ -130,9 +138,20 @@ def _approve(client_id: str, open_page) -> tuple[str, str, str]:
         redirect = f"http://127.0.0.1:{server.server_port}/callback"
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
         print("Opening Xert in your browser. Approve the access there...")
-        open_page(f"{BASE}/oauth/authorize?" + urlencode({
-            "client_id": client_id, "redirect_uri": redirect, "response_type": "code", "scope": SCOPES,
-            "state": state, "code_challenge": challenge, "code_challenge_method": "S256"}))
+        open_page(
+            f"{BASE}/oauth/authorize?"
+            + urlencode(
+                {
+                    "client_id": client_id,
+                    "redirect_uri": redirect,
+                    "response_type": "code",
+                    "scope": SCOPES,
+                    "state": state,
+                    "code_challenge": challenge,
+                    "code_challenge_method": "S256",
+                }
+            )
+        )
         server.timeout = 1
         for _ in range(WAIT_SECONDS):
             server.handle_request()
@@ -149,8 +168,15 @@ def _approve(client_id: str, open_page) -> tuple[str, str, str]:
 
 def check_full(client_id: str, shapes: Path | None = None, open_page=webbrowser.open) -> bool:
     code, verifier, redirect = _approve(client_id, open_page)
-    first = _token({"grant_type": "authorization_code", "code": code, "redirect_uri": redirect,
-                    "client_id": client_id, "code_verifier": verifier})
+    first = _token(
+        {
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": redirect,
+            "client_id": client_id,
+            "code_verifier": verifier,
+        }
+    )
     print("  sign-in: ok")
     second = _token({"grant_type": "refresh_token", "refresh_token": first["refresh_token"], "client_id": client_id})
     rotated = second.get("refresh_token") not in (None, first["refresh_token"])
@@ -178,8 +204,11 @@ def main() -> int:
                 raise CheckFailed("That isn't an app's Client ID. It starts with xa_")
             ok = check_full(client_id, shapes)
         else:
-            ok = check_basic(input("Client Key (starts with xk_): ").strip(),
-                             getpass.getpass("Client Secret (starts with xs_, hidden): ").strip(), shapes)
+            ok = check_basic(
+                input("Client Key (starts with xk_): ").strip(),
+                getpass.getpass("Client Secret (starts with xs_, hidden): ").strip(),
+                shapes,
+            )
     except CheckFailed as err:
         print(f"FAILED: {err}.")
         return 1

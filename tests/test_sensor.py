@@ -244,6 +244,17 @@ async def test_diagnostics_redacts(hass, aioclient_mock, make):
     assert "threshold" in result["groups"]["fitness"]["fields"]
 
 
+async def test_diagnostics_when_xert_fails_at_start(hass, aioclient_mock):
+    """That is when they are needed most."""
+    from custom_components.xert.diagnostics import async_get_config_entry_diagnostics
+
+    mock_xert(aioclient_mock, everything=500)
+    entry = full_entry()
+    await set_up(hass, entry)
+    result = await async_get_config_entry_diagnostics(hass, entry)
+    assert result == {"access": "full", "first_account": True, "state": "setup_retry", "signed_in": True}
+
+
 async def test_upgraded_sensor_is_taken_over(hass, aioclient_mock):
     """The entity renamed by the 2.x upgrade is the one that gets the new value."""
     mock_xert(aioclient_mock)

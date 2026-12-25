@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import fields
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
 from .coordinator import GroupCoordinator, XertConfigEntry
@@ -12,6 +13,13 @@ from .coordinator import GroupCoordinator, XertConfigEntry
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: XertConfigEntry) -> dict[str, Any]:
     """Return which fields are filled, never their values."""
+    if entry.state is not ConfigEntryState.LOADED:
+        return {
+            "access": entry.data.get("access"),
+            "first_account": entry.data.get("prefix") == entry.domain,
+            "state": entry.state.value,
+            "signed_in": bool(entry.data.get("token")),
+        }
     hub = entry.runtime_data
     return {
         "access": hub.access,

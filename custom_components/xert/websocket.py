@@ -8,17 +8,25 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .coordinator import XertHub
+from .coordinator import XertConfigEntry, XertHub
 from .history import LOAD_DONE
 from .models import Today
-from .sensor import DEVICE_OF
+from .sensor import DEVICE_OF, is_over
 
 GRAPH_DAYS = 366
+# Accounts that aren't running are listed too, so a card can say what is going on.
+STATES = {
+    ConfigEntryState.LOADED: "ok",
+    ConfigEntryState.SETUP_IN_PROGRESS: "waiting",
+    ConfigEntryState.SETUP_RETRY: "waiting",
+    ConfigEntryState.SETUP_ERROR: "stopped",
+}
 
 
 @callback
@@ -37,9 +45,10 @@ def _plain(value: Any) -> dict[str, Any]:
     return asdict(value, dict_factory=as_dict)
 
 
-def _hubs(hass: HomeAssistant) -> list[XertHub]:
-    hubs = [entry.runtime_data for entry in hass.config_entries.async_loaded_entries(DOMAIN)]
-    return sorted(hubs, key=lambda hub: (hub.prefix != DOMAIN, hub.name))
+def _entries(hass: HomeAssistant) -> list[XertConfigEntry]:
+    """The first account first."""
+    entries = [e for e in hass.config_entries.async_entries(DOMAIN) if e.state in STATES and "prefix" in e.data]
+    return sorted(entries, key=lambda entry: (entry.data["prefix"] != DOMAIN, entry.data["name"]))
 
 
 def _updated(hub: XertHub) -> dict[str, str | None]:
@@ -52,20 +61,21 @@ def ws_accounts(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     """List the accounts, and which entity holds what, whatever it is called now."""
     registry = er.async_get(hass)
     accounts = []
-    for hub in _hubs(hass):
-        start = f"{hub.entry.entry_id}_"
+    for entry in _entries(hass):
+        start = f"{entry.entry_id}_"
         entities = {}
-        for entity in er.async_entries_for_config_entry(registry, hub.entry.entry_id):
+        for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
             key = entity.unique_id.removeprefix(start)
             if device := DEVICE_OF.get(key):
                 entities[f"{device}.{key}"] = entity.entity_id
         accounts.append(
             {
-                "prefix": hub.prefix,
-                "name": hub.name,
-                "access": hub.access,
+                "prefix": entry.data["prefix"],
+                "name": entry.data["name"],
+                "access": entry.data["access"],
+                "state": STATES[entry.state],
                 "entities": entities,
-                "updated": _updated(hub),
+                "updated": _updated(entry.runtime_data) if entry.state is ConfigEntryState.LOADED else {},
             }
         )
     connection.send_result(msg["id"], accounts)
@@ -75,7 +85,8 @@ def ws_accounts(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
 @callback
 def ws_details(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Send one account's data."""
-    hub = next((hub for hub in _hubs(hass) if hub.prefix == msg["prefix"]), None)
+    hubs = [entry.runtime_data for entry in hass.config_entries.async_loaded_entries(DOMAIN)]
+    hub = next((hub for hub in hubs if hub.prefix == msg["prefix"]), None)
     if hub is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such Xert account")
         return
@@ -89,7 +100,7 @@ def ws_details(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
             "updated": _updated(hub),
             "fitness": _plain(data["fitness"]) if data["fitness"] else None,
             "pace": _plain(data["pace"]) if data.get("pace") else None,
-            "today": _today(data["today"], today),
+            "today": _today(data["today"]),
             "week": [_plain(day) for day in data.get("week") or ()],
             "history": history,
             "breakthroughs": breakthroughs,
@@ -97,9 +108,9 @@ def ws_details(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
     )
 
 
-def _today(data: Today | None, today: date) -> dict[str, Any] | None:
+def _today(data: Today | None) -> dict[str, Any] | None:
     """Return nothing after midnight, until Xert was asked about the new day."""
-    if data is None or data.day != today:
+    if data is None or is_over(data):
         return None
     result = _plain(data)
     for workout in filter(None, (result["workout"], *result["suggestions"])):

@@ -27,6 +27,7 @@ async def test_accounts(hass, aioclient_mock, hass_ws_client):
     assert accounts[0]["entities"]["fitness.threshold_power"] == "sensor.xert_fitness_threshold_power"
     assert accounts[0]["entities"]["account.last_update"] == "sensor.xert_last_update"
     assert accounts[0]["updated"]["fitness"] == "2026-12-23T12:00:00+00:00"
+    assert accounts[0]["state"] == "ok"
 
 
 async def test_accounts_follow_renamed_entity(hass, aioclient_mock, hass_ws_client):
@@ -111,3 +112,34 @@ async def test_unloaded_entry_is_left_out(hass, aioclient_mock, hass_ws_client):
     client = await hass_ws_client(hass)
     assert (await ask(client, "accounts"))["result"] == []
     assert not (await ask(client, "details", prefix="xert"))["success"]
+
+
+async def test_account_waiting_for_xert_is_still_listed(hass, aioclient_mock, hass_ws_client):
+    mock_xert(aioclient_mock, everything=500)
+    await set_up(hass, full_entry())
+    client = await hass_ws_client(hass)
+    (account,) = (await ask(client, "accounts"))["result"]
+    assert (account["prefix"], account["name"], account["state"]) == ("xert", "Rider One", "waiting")
+    assert not (await ask(client, "details", prefix="xert"))["success"]
+
+
+async def test_account_without_a_sign_in_is_still_listed(hass, aioclient_mock, hass_ws_client):
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry(token=None))
+    (account,) = (await ask(await hass_ws_client(hass), "accounts"))["result"]
+    assert account["state"] == "stopped"
+
+
+async def test_xerts_day_can_be_ahead(hass, aioclient_mock, hass_ws_client, freezer):
+    """Xert follows the profile's time zone. Here it is on the 23rd while Home Assistant is on the 22nd."""
+    mock_xert(aioclient_mock)
+    entry = full_entry()
+    await set_up(hass, entry)
+    client = await hass_ws_client(hass)
+    await hass.config.async_set_time_zone("America/New_York")
+    freezer.move_to("2026-12-23 02:00:00+00:00")
+    await entry.runtime_data.async_refresh_all()
+    await hass.async_block_till_done()
+    details = (await ask(client, "details", prefix="xert"))["result"]
+    assert (details["today_date"], details["today"]["day"]) == ("2026-12-22", "2026-12-23")
+    assert hass.states.get("sensor.xert_today_target").state == "92.0"

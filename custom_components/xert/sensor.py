@@ -102,6 +102,11 @@ def _week_planned(days: tuple[Day, ...]) -> float | None:
     return sum((day.planned if day.target is None else day.target) or 0 for day in week)
 
 
+def is_over(data: Today) -> bool:
+    """Whether these figures are for a past day. Xert follows the rider's profile, so its day can be ahead of ours."""
+    return data.day is None or data.day < dt_util.now().date()
+
+
 def _last_ride(value: Callable[[Ride], Any]) -> Callable[[tuple[Ride, ...]], Any]:
     return lambda rides: value(rides[0]) if rides else None
 
@@ -233,7 +238,7 @@ class XertSensor(XertEntity, SensorEntity):
 
     def _value(self) -> Any:
         description, data = self.entity_description, self.coordinator.data
-        if data is None or (description.today and data.day != dt_util.now().date()):
+        if data is None or (description.today and is_over(data)):
             return None
         value = description.value(data)
         if value is None:
