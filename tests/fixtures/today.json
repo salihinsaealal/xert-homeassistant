@@ -1,0 +1,134 @@
+{
+ "targets": {
+  "daily": {
+   "total": 92,
+   "low": 80,
+   "high": 9,
+   "peak": 3
+  },
+  "remaining": {
+   "total": 38,
+   "low": 30,
+   "high": 5,
+   "peak": 3
+  },
+  "reason": {
+   "source": "XATA",
+   "from_plan": false,
+   "intensity": null,
+   "availability_hours": 2,
+   "difficulty": 55,
+   "freshness": "Fresh",
+   "phase": "Base",
+   "focus": "Rouleur",
+   "summary": "You are behind pace and fresh, so today asks for a little more."
+  }
+ },
+ "program": {
+  "type": "continuous",
+  "name": null,
+  "target_date": null,
+  "target": null,
+  "source": null,
+  "imported_by": null,
+  "forecast_ai": false,
+  "improvement_rate": "Moderate-1",
+  "upcoming_plan": null
+ },
+ "workout_of_the_day": {
+  "name": "Steady tempo",
+  "workout_id": "wo1",
+  "description": "Three long steady blocks.",
+  "type": "Scheduled",
+  "planned_path": "plan1"
+ },
+ "suggestions": [
+  {
+   "kind": "workout",
+   "source": "standard",
+   "tags": [
+    "Endurance"
+   ],
+   "path": "wo1",
+   "name": "Steady tempo",
+   "start": null,
+   "duration": 3600,
+   "xss": {
+    "total": 51.5,
+    "low": 48,
+    "high": 3,
+    "peak": 0.5
+   },
+   "difficulty": 52,
+   "rating": "Moderate",
+   "suitability": "Duration, Achievable",
+   "fit": "Good",
+   "reasons": [
+    "Duration",
+    "Achievable"
+   ],
+   "concerns": [],
+   "ranking": "Best fit",
+   "focus": "Rouleur",
+   "specificity": 0.6
+  },
+  {
+   "kind": "workout",
+   "source": "standard",
+   "tags": [
+    "Endurance"
+   ],
+   "path": "wo2",
+   "name": "Short climbs",
+   "start": null,
+   "duration": 4500,
+   "xss": {
+    "total": 69,
+    "low": 60,
+    "high": 7,
+    "peak": 2
+   },
+   "difficulty": 55,
+   "rating": "Difficult",
+   "suitability": "Duration, Achievable",
+   "fit": "Good",
+   "reasons": [
+    "Duration",
+    "Achievable"
+   ],
+   "concerns": [],
+   "ranking": "Best fit",
+   "focus": "Rouleur",
+   "specificity": 0.6
+  },
+  {
+   "kind": "workout",
+   "source": "standard",
+   "tags": [
+    "Endurance"
+   ],
+   "path": "wo3",
+   "name": "Long easy",
+   "start": null,
+   "duration": 7200,
+   "xss": {
+    "total": 83,
+    "low": 82,
+    "high": 1,
+    "peak": 0
+   },
+   "difficulty": 41,
+   "rating": "Easy",
+   "suitability": "Duration, Achievable",
+   "fit": "Warn",
+   "reasons": [
+    "Duration",
+    "Achievable"
+   ],
+   "concerns": [],
+   "ranking": "Best fit",
+   "focus": "Rouleur",
+   "specificity": 0.6
+  }
+ ]
+}

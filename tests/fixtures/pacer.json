@@ -1,0 +1,37 @@
+{
+ "available": true,
+ "date": "2026-12-23",
+ "needle": -0.52,
+ "zone": "behind",
+ "training_needed": true,
+ "tomorrow": {
+  "needle": -0.66,
+  "zone": "behind",
+  "freshness": "Very Fresh",
+  "color": "#00f"
+ },
+ "deficit": {
+  "total": 218,
+  "low": 190,
+  "high": 22,
+  "peak": 6,
+  "hours": 3.9,
+  "mode": "deficit"
+ },
+ "week_xss": 419,
+ "improvement_rate": "Moderate-1",
+ "gauge": {
+  "range": [
+   -1,
+   1
+  ],
+  "angle": 43,
+  "tomorrow_angle": 30,
+  "bands": {
+   "pace": [],
+   "training_needed": []
+  }
+ },
+ "summary": "218 XSS behind pace.",
+ "presentation": "A gauge."
+}

@@ -1,0 +1,90 @@
+{
+ "activities": [
+  {
+   "path": "ride3",
+   "name": "Lunch ride",
+   "description": null,
+   "activity_type": "Cycling",
+   "start_date": "2026-12-23T11:30:00+00:00",
+   "distance": 40.2,
+   "total_elevation_gain": 300,
+   "map_url": false,
+   "rode_with": [],
+   "tags": [],
+   "summary": {
+    "activity_type": "Cycling",
+    "start_date": "2026-12-23T11:30:00+00:00",
+    "end_date": null,
+    "duration": 3600,
+    "distance": 40.2,
+    "xss": {
+     "total": 54,
+     "low": 50,
+     "high": 4,
+     "peak": 0
+    },
+    "focus": "Rouleur",
+    "flag": null,
+    "is_hidden": false
+   }
+  },
+  {
+   "path": "ride2",
+   "name": "No power meter",
+   "description": null,
+   "activity_type": "Cycling",
+   "start_date": "2026-12-22T06:30:00+00:00",
+   "distance": 40.2,
+   "total_elevation_gain": 300,
+   "map_url": false,
+   "rode_with": [],
+   "tags": [],
+   "summary": {
+    "activity_type": "Cycling",
+    "start_date": "2026-12-22T06:30:00+00:00",
+    "end_date": null,
+    "duration": 2700,
+    "distance": 40.2,
+    "xss": {
+     "total": null,
+     "low": null,
+     "high": null,
+     "peak": null
+    },
+    "focus": "Rouleur",
+    "flag": null,
+    "is_hidden": false
+   }
+  },
+  {
+   "path": "ride1",
+   "name": "Morning ride",
+   "description": null,
+   "activity_type": "Cycling",
+   "start_date": "2026-12-21T06:30:00+00:00",
+   "distance": 40.2,
+   "total_elevation_gain": 300,
+   "map_url": false,
+   "rode_with": [],
+   "tags": [],
+   "summary": {
+    "activity_type": "Cycling",
+    "start_date": "2026-12-21T06:30:00+00:00",
+    "end_date": null,
+    "duration": 5400,
+    "distance": 40.2,
+    "xss": {
+     "total": 80,
+     "low": 70,
+     "high": 8,
+     "peak": 2
+    },
+    "focus": "Rouleur",
+    "flag": null,
+    "is_hidden": false
+   }
+  }
+ ],
+ "next_cursor": null,
+ "data_use_notice": null
+}

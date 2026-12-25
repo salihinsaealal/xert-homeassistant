@@ -1,0 +1,23 @@
+{
+ "stars": 3.4,
+ "level": "Competitive",
+ "freshness": "Fresh",
+ "freshness_feedback": null,
+ "training_load": {
+  "total": 92.0,
+  "low": 85.0,
+  "high": 5.5,
+  "peak": 1.5
+ },
+ "recovery_load": {
+  "total": 71.5,
+  "low": 66.0,
+  "high": 4.5,
+  "peak": 1.0
+ },
+ "recovery_days": {
+  "low": 0.2,
+  "high": 0.58,
+  "peak": 0.1
+ }
+}

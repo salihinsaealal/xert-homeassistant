@@ -1,0 +1,49 @@
+{
+ "available": true,
+ "program": {
+  "type": "goal",
+  "name": null,
+  "target_date": null,
+  "target": null,
+  "source": "forecast_ai",
+  "imported_by": null,
+  "forecast_ai": true,
+  "improvement_rate": null,
+  "upcoming_plan": null
+ },
+ "as_of": "2026-12-23",
+ "plan": {
+  "type": "goal",
+  "goal": "Reach 290 W",
+  "target_date": "2027-07-30",
+  "start_date": "2026-12-03",
+  "day": 21,
+  "total_days": 240,
+  "started": true
+ },
+ "headline": {
+  "key": "STATUS_ON_TRACK",
+  "text": "On track, but a little training was missed."
+ },
+ "takeaways": [],
+ "projection": {
+  "label": "ON_TRACK",
+  "targets": [],
+  "adapting_would_change_it": false
+ },
+ "adherence": {
+  "completion": 0.74,
+  "label": "SLIGHTLY_BEHIND"
+ },
+ "pace": [],
+ "remaining": {
+  "days": 219,
+  "training_days": 150,
+  "xss": {
+   "total": 10100,
+   "low": 9000,
+   "high": 900,
+   "peak": 200
+  }
+ }
+}

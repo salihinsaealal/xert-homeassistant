@@ -1,6 +1,8 @@
 """Made-up accounts and replies for the tests."""
 
+import json
 import time
+from pathlib import Path
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -64,3 +66,7 @@ def mock_xert(aioclient_mock, user=USER):
 
 def token_posts(aioclient_mock):
     return [call[2] for call in aioclient_mock.mock_calls if call[0].lower() == "post"]
+
+
+def fixture(name):
+    return json.loads((Path(__file__).parent / "fixtures" / f"{name}.json").read_text())

@@ -1,0 +1,142 @@
+{
+ "from": "2025-11-18",
+ "to": "2027-01-22",
+ "points": [
+  {
+   "date": "2026-12-01T06:30:00+00:00",
+   "path": "bt1",
+   "name": "Ride bt1",
+   "activity_type": "Cycling",
+   "planned": false,
+   "breakthrough": true,
+   "signature": {
+    "ltp": 212.0,
+    "ftp": 266.0,
+    "hie": 22.0,
+    "pp": 1080.0
+   },
+   "training_load": {
+    "total": 86,
+    "low": 80,
+    "high": 5,
+    "peak": 1
+   },
+   "recovery_load": {
+    "total": 65,
+    "low": 60,
+    "high": 4,
+    "peak": 1
+   },
+   "form": 21.0
+  },
+  {
+   "date": "2026-12-21T06:30:00+00:00",
+   "path": "ride1",
+   "name": "Ride ride1",
+   "activity_type": "Cycling",
+   "planned": false,
+   "breakthrough": false,
+   "signature": {
+    "ltp": 213.0,
+    "ftp": 267.0,
+    "hie": 22.0,
+    "pp": 1080.0
+   },
+   "training_load": {
+    "total": 86,
+    "low": 80,
+    "high": 5,
+    "peak": 1
+   },
+   "recovery_load": {
+    "total": 65,
+    "low": 60,
+    "high": 4,
+    "peak": 1
+   },
+   "form": 21.0
+  },
+  {
+   "date": "2026-12-21T16:30:00+00:00",
+   "path": "ride1b",
+   "name": "Ride ride1b",
+   "activity_type": "Cycling",
+   "planned": false,
+   "breakthrough": false,
+   "signature": {
+    "ltp": 213.5,
+    "ftp": 267.5,
+    "hie": 22.0,
+    "pp": 1080.0
+   },
+   "training_load": {
+    "total": 86,
+    "low": 80,
+    "high": 5,
+    "peak": 1
+   },
+   "recovery_load": {
+    "total": 65,
+    "low": 60,
+    "high": 4,
+    "peak": 1
+   },
+   "form": 21.0
+  },
+  {
+   "date": "2026-12-23T11:30:00+00:00",
+   "path": "ride3",
+   "name": "Ride ride3",
+   "activity_type": "Cycling",
+   "planned": false,
+   "breakthrough": false,
+   "signature": {
+    "ltp": 214.39999999999998,
+    "ftp": 268.4,
+    "hie": 22.0,
+    "pp": 1080.0
+   },
+   "training_load": {
+    "total": 86,
+    "low": 80,
+    "high": 5,
+    "peak": 1
+   },
+   "recovery_load": {
+    "total": 65,
+    "low": 60,
+    "high": 4,
+    "peak": 1
+   },
+   "form": 21.0
+  },
+  {
+   "date": "2026-12-25T06:30:00+00:00",
+   "path": "plan2",
+   "name": "Ride plan2",
+   "activity_type": "Cycling",
+   "planned": true,
+   "breakthrough": false,
+   "signature": {
+    "ltp": 214.89999999999998,
+    "ftp": 268.9,
+    "hie": 22.0,
+    "pp": 1080.0
+   },
+   "training_load": {
+    "total": 86,
+    "low": 80,
+    "high": 5,
+    "peak": 1
+   },
+   "recovery_load": {
+    "total": 65,
+    "low": 60,
+    "high": 4,
+    "peak": 1
+   },
+   "form": 21.0
+  }
+ ],
+ "data_use_notice": null
+}

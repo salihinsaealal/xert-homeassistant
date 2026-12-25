@@ -1,0 +1,241 @@
+{
+ "days": [
+  {
+   "date": "2026-12-16",
+   "target": {
+    "total": 68,
+    "low": 60,
+    "high": 6,
+    "peak": 2
+   },
+   "target_source": "XATA",
+   "planned": [],
+   "completed": []
+  },
+  {
+   "date": "2026-12-17",
+   "target": {
+    "total": 68,
+    "low": 60,
+    "high": 6,
+    "peak": 2
+   },
+   "target_source": "XATA",
+   "planned": [],
+   "completed": []
+  },
+  {
+   "date": "2026-12-18",
+   "target": {
+    "total": 68,
+    "low": 60,
+    "high": 6,
+    "peak": 2
+   },
+   "target_source": "XATA",
+   "planned": [],
+   "completed": []
+  },
+  {
+   "date": "2026-12-19",
+   "target": {
+    "total": 68,
+    "low": 60,
+    "high": 6,
+    "peak": 2
+   },
+   "target_source": "XATA",
+   "planned": [],
+   "completed": []
+  },
+  {
+   "date": "2026-12-20",
+   "target": {
+    "total": 68,
+    "low": 60,
+    "high": 6,
+    "peak": 2
+   },
+   "target_source": "XATA",
+   "planned": [],
+   "completed": []
+  },
+  {
+   "date": "2026-12-21",
+   "target": {
+    "total": 68,
+    "low": 60,
+    "high": 6,
+    "peak": 2
+   },
+   "target_source": "XATA",
+   "planned": [],
+   "completed": [
+    {
+     "path": "ride1",
+     "name": "Morning ride",
+     "start_date": "2026-12-21T06:30:00+00:00",
+     "end_date": "2026-12-21T08:00:00+00:00",
+     "activity_type": "Cycling",
+     "other_profile": false,
+     "workout_id": null,
+     "state": [],
+     "xss": {
+      "total": 80,
+      "low": 70,
+      "high": 8,
+      "peak": 2
+     },
+     "scheduled_by": null
+    },
+    {
+     "path": "other",
+     "name": "Run",
+     "start_date": "2026-12-21T06:30:00+00:00",
+     "end_date": "2026-12-21T08:00:00+00:00",
+     "activity_type": "Cycling",
+     "other_profile": true,
+     "workout_id": null,
+     "state": [],
+     "xss": {
+      "total": 31,
+      "low": 30,
+      "high": 1,
+      "peak": 0
+     },
+     "scheduled_by": null
+    }
+   ]
+  },
+  {
+   "date": "2026-12-22",
+   "target": {
+    "total": 0,
+    "low": 0,
+    "high": 0,
+    "peak": 0
+   },
+   "target_source": "XATA",
+   "planned": [],
+   "completed": [
+    {
+     "path": "ride2",
+     "name": "No power meter",
+     "start_date": "2026-12-22T06:30:00+00:00",
+     "end_date": "2026-12-22T08:00:00+00:00",
+     "activity_type": "Cycling",
+     "other_profile": false,
+     "workout_id": null,
+     "state": [],
+     "xss": {
+      "total": null,
+      "low": null,
+      "high": null,
+      "peak": null
+     },
+     "scheduled_by": null
+    }
+   ]
+  },
+  {
+   "date": "2026-12-23",
+   "target": {
+    "total": 92,
+    "low": 80,
+    "high": 9,
+    "peak": 3
+   },
+   "target_source": "XATA",
+   "planned": [],
+   "completed": [
+    {
+     "path": "ride3",
+     "name": "Lunch ride",
+     "start_date": "2026-12-23T06:30:00+00:00",
+     "end_date": "2026-12-23T08:00:00+00:00",
+     "activity_type": "Cycling",
+     "other_profile": false,
+     "workout_id": null,
+     "state": [],
+     "xss": {
+      "total": 54,
+      "low": 50,
+      "high": 4,
+      "peak": 0
+     },
+     "scheduled_by": null
+    }
+   ]
+  },
+  {
+   "date": "2026-12-24",
+   "target": null,
+   "target_source": null,
+   "planned": [],
+   "completed": []
+  },
+  {
+   "date": "2026-12-25",
+   "target": null,
+   "target_source": null,
+   "planned": [
+    {
+     "path": "plan2",
+     "name": "Long easy",
+     "start_date": "2026-12-25T06:30:00+00:00",
+     "end_date": "2026-12-25T08:00:00+00:00",
+     "activity_type": "Cycling",
+     "other_profile": false,
+     "workout_id": null,
+     "state": [
+      "scheduled"
+     ],
+     "xss": {
+      "total": 120,
+      "low": 100,
+      "high": 15,
+      "peak": 5
+     },
+     "scheduled_by": null
+    }
+   ],
+   "completed": []
+  },
+  {
+   "date": "2026-12-26",
+   "target": null,
+   "target_source": null,
+   "planned": [],
+   "completed": []
+  },
+  {
+   "date": "2026-12-27",
+   "target": null,
+   "target_source": null,
+   "planned": [],
+   "completed": []
+  },
+  {
+   "date": "2026-12-28",
+   "target": null,
+   "target_source": null,
+   "planned": [],
+   "completed": []
+  },
+  {
+   "date": "2026-12-29",
+   "target": null,
+   "target_source": null,
+   "planned": [],
+   "completed": []
+  },
+  {
+   "date": "2026-12-30",
+   "target": null,
+   "target_source": null,
+   "planned": [],
+   "completed": []
+  }
+ ],
+ "data_use_notice": null
+}

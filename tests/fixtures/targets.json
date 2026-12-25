@@ -1,0 +1,42 @@
+{
+ "days": [
+  {
+   "date": "2026-12-23",
+   "today": true,
+   "source": "XATA",
+   "daily": {
+    "total": 92,
+    "low": 80,
+    "high": 9,
+    "peak": 3
+   },
+   "completed": {
+    "total": 54,
+    "low": 50,
+    "high": 4,
+    "peak": 0
+   },
+   "remaining": {
+    "total": 38,
+    "low": 30,
+    "high": 5,
+    "peak": 3
+   },
+   "completed_paths": [
+    "ride3"
+   ],
+   "recovery_days": {
+    "low": 0.2,
+    "high": 0.58,
+    "peak": 0.1
+   },
+   "recovery_as_of": "2026-12-23T10:00:00+00:00",
+   "availability_hours": 2
+  }
+ ],
+ "training_status": "Fresh",
+ "freshness_overridden": false,
+ "freshness_feedback": null,
+ "freshness_feedback_available": true,
+ "forecast_plan": false
+}

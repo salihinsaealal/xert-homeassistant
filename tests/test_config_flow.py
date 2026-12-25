@@ -16,7 +16,7 @@ from yarl import URL
 from custom_components.xert.config_flow import make_prefix
 from custom_components.xert.const import API_URL, DOMAIN
 
-from .common import INFO, TOKEN_URL, USER, basic_entry, full_entry, mock_xert, token, token_posts
+from .common import TOKEN_URL, USER, basic_entry, full_entry, mock_xert, token, token_posts
 
 SCOPES = "profile training:read workouts:read activities:read calendar:read"
 
@@ -372,8 +372,9 @@ async def test_key_token_still_used_when_renewal_fails(hass, aioclient_mock):
 
 async def test_late_refresh_does_not_undo_a_new_sign_in(hass, aioclient_mock):
     """The rider signs in again while an old refresh is still on its way."""
-    from custom_components.xert.auth import token_source
     from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
+
+    from custom_components.xert.auth import token_source
 
     entry = full_entry(left=0)
     entry.add_to_hass(hass)

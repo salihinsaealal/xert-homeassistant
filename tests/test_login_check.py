@@ -80,6 +80,7 @@ class LoginCheckTest(unittest.TestCase):
 
     def browser(self, **override):
         """Stand in for the rider approving in the browser."""
+
         def open_page(url):
             q = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
             self.query = q
@@ -89,7 +90,9 @@ class LoginCheckTest(unittest.TestCase):
             def visit():
                 with contextlib.suppress(urllib.error.HTTPError):
                     urllib.request.urlopen(q["redirect_uri"] + "?" + urlencode(answer), timeout=5).read()
+
             threading.Thread(target=visit, daemon=True).start()
+
         return open_page
 
     def run_quiet(self, fn, *args, **kwargs):

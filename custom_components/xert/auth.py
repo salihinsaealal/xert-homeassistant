@@ -26,9 +26,7 @@ async def async_request_token(
 ) -> dict[str, Any]:
     """Ask Xert for a token. Its errors never carry what was sent."""
     try:
-        async with session.post(
-            TOKEN_URL, data=form, auth=auth, timeout=TIMEOUT, allow_redirects=False
-        ) as response:
+        async with session.post(TOKEN_URL, data=form, auth=auth, timeout=TIMEOUT, allow_redirects=False) as response:
             status, text = response.status, await response.text(errors="replace")
     except TimeoutError:
         raise XertUnavailable("timeout", "Xert took too long to answer") from None

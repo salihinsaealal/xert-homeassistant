@@ -1,0 +1,33 @@
+{
+ "username": "rider1",
+ "name": "Rider One",
+ "email": "rider@example.com",
+ "weight": 70.5,
+ "avatar": null,
+ "sport": "Cycling",
+ "athlete_type": "Rouleur",
+ "signature": {
+  "ltp": 214.2,
+  "ftp": 268.4,
+  "hie": 22.4,
+  "pp": 1090.6
+ },
+ "last_breakthrough": {
+  "blocked": false,
+  "path": "bt1",
+  "name": "Hill repeats",
+  "start_date": "2026-12-01T06:30:00+00:00"
+ },
+ "training_status": 3.4,
+ "total_training_load": 92.0,
+ "total_recovery_load": 71.5,
+ "freshness": "Fresh",
+ "profiles": [
+  {
+   "sport": "Cycling",
+   "is_default": true
+  }
+ ],
+ "display_units": "metric",
+ "activity_tags": []
+}
