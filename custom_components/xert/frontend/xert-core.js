@@ -118,5 +118,17 @@ export function ticks(min, max) {
   }
 }
 
-/** Data over two hours old is shown faded. */
-export const isStale = (when, now) => !when || now - Date.parse(when) > 2 * 3600000;
+/** Data this old is shown faded. */
+export const isStale = (when, now, hours = 2) => !when || now - Date.parse(when) > hours * 3600000;
+
+/** The account a card shows: the one chosen, or the first. */
+export function chooseAccount(accounts, config) {
+  if (!accounts) return { account: null, status: "loading" };
+  if (!accounts.length) return { account: null, status: "none" };
+  const account = config.account ? accounts.find((a) => a.prefix === config.account) : accounts[0];
+  return account ? { account, status: "ok" } : { account: null, status: "missing" };
+}
+
+/** What an account can fill. A key and secret can't read the pace or the calendar. */
+export const sectionsFor = (account) =>
+  account.access === "basic" ? ["today", "fitness", "graph"] : ["pace", "today", "fitness", "graph", "week"];

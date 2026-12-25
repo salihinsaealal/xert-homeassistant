@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<!-- Every card in every state, with made-up numbers. From the repo root:
+       python3 -m http.server 8765
+     then open http://localhost:8765/scripts/preview.html (add ?light for the light theme). -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pace Rider cards</title>
+<style>
+  body { margin: 0; padding: 16px; font-family: Roboto, system-ui, sans-serif; background: var(--back);
+    --back: #111418; --ha-card-background: #1b1e23; --primary-text-color: #e8eaed; --secondary-text-color: #a4abb5; --divider-color: #343941; }
+  body.light { --back: #eef0f3; --ha-card-background: #fff; --primary-text-color: #1c1f24; --secondary-text-color: #5a626e; --divider-color: #dfe3e8; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+  h1 { font-size: 13px; font-weight: 400; margin: 0 0 6px; color: var(--secondary-text-color); }
+</style>
+<main></main>
+<script type="module">
+// Stands in for Home Assistant's own card.
+customElements.define("ha-card", class extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" }).innerHTML =
+      "<style>:host { display: block; box-sizing: border-box; background: var(--ha-card-background); border-radius: 12px; }</style><slot></slot>";
+  }
+});
+const light = location.search.includes("light");
+document.body.classList.toggle("light", light);
+const { Feed } = await import("../custom_components/xert/frontend/xert-cards.js");
+
+const now = Date.now(), day = (n) => new Date(now + n * 864e5).toISOString().slice(0, 10);
+const load = (low, high, peak) => ({ low, high, peak, total: low + high + peak });
+const fresh = () => Object.fromEntries(["fitness", "today", "pace", "week", "history"].map((k) => [k, new Date(now).toISOString()]));
+const wave = (n, size, length) => size * Math.sin(n / length);
+
+const history = [];
+for (let n = -365; n <= 28; n++) {
+  if (n < 0 && n % 11 === 0) continue;
+  const training = 62 + n / 12 + wave(n, 9, 25), recovery = training + wave(n, 14, 6);
+  history.push({ day: day(n), planned: n > 0, threshold_power: 262 + n / 30 + wave(n, 6, 28),
+    high_intensity_energy: 21.8 + wave(n, 1.6, 35), peak_power: 1030 + wave(n, 40, 30),
+    training_load: training, recovery_load: recovery, form: training - recovery });
+}
+const workout = (name, duration, xss, rating) => ({ name, duration, xss, rating });
+const base = {
+  today_date: day(0), updated: fresh(), history, breakthroughs: [day(-76), day(-24), day(-210)],
+  fitness: { status: "Fresh", stars: 3.4, level: "Competitive", threshold: 268, high_intensity: 22.4, peak_power: 1043,
+    training: load(80, 5, 1), recovery: load(60, 4, 1), recovery_hours: 14 },
+  pace: { kind: "pacer", state: "behind", position: -0.62, xss: -218, hours: -3.9 },
+  today: { target: load(80, 9, 3), done: load(50, 4, 0), left: load(30, 5, 3), reason: "You are fresh and a little behind.",
+    workout: { name: "Steady tempo", description: "Two long blocks at an even effort, with an easy ride between them." },
+    suggestions: [workout("Steady tempo", 3600, 51, "Moderate"), workout("Short climbs", 4500, 69, "Difficult"), workout("Easy spin", 2700, 28, "Easy")] },
+  week: [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map((n) => {
+    const rest = n % 3 === 1 || n === -2, plan = n > 0;
+    return { day: day(n), kind: rest ? "rest" : plan ? "planned" : "target", target: plan ? null : rest ? 0 : 92,
+      planned: plan && !rest ? 120 : null, done: plan || rest ? 0 : n === 0 ? 54 : n === -3 ? 118 : 80 };
+  }),
+};
+const full = { prefix: "xert", name: "Sample Rider", access: "full", entities: {}, updated: {} };
+const basic = { ...full, access: "basic" };
+const pace = (more) => ({ ...base, pace: { ...base.pace, ...more } });
+const plan = { kind: "plan", state: "ahead", position: 0.4, completion: 0.29, day: 23, total_days: 84, outlook: "on_track", xss: null, hours: null };
+const today = (more) => ({ ...base, today: { ...base.today, workout: null, suggestions: [], reason: null, ...more } });
+const basicData = { ...base, pace: null, week: null, history: history.slice(-60, -28).map(({ recovery_load, form, ...p }) => p) };
+const old = { ...base, updated: Object.fromEntries(Object.keys(base.updated).map((k) => [k, new Date(now - 10 * 36e5).toISOString()])) };
+
+const SHOWN = [
+  ["Everything", "xert-card", base],
+  ["Everything, basic access", "xert-card", basicData, basic],
+  ["Everything, old data", "xert-card", old],
+  ["Behind", "xert-pace-card", pace({})],
+  ["On pace", "xert-pace-card", pace({ state: "on_pace", position: 0.02, xss: 6, hours: 0.1 })],
+  ["Ahead", "xert-pace-card", pace({ state: "ahead", position: 0.6, xss: 164, hours: 2.8 })],
+  ["Plan", "xert-pace-card", pace(plan)],
+  ["Plan not started", "xert-pace-card", pace({ ...plan, state: "no_data", position: null, completion: null, day: null, starts_in: 5 })],
+  ["No pace reading", "xert-pace-card", pace({ state: "no_data", position: null, xss: null, hours: null })],
+  ["Today", "xert-today-card", base],
+  ["Over target", "xert-today-card", today({ done: load(112, 12, 2), left: load(0, 0, 0) })],
+  ["Rest day", "xert-today-card", today({ target: load(0, 0, 0), done: load(0, 0, 0), left: load(0, 0, 0) })],
+  ["After midnight", "xert-today-card", { ...base, today: null }],
+  ["Fitness", "xert-fitness-card", base],
+  ["Week", "xert-week-card", base],
+  ["Graphs", "xert-graph-card", base],
+  ["Graphs, first day", "xert-graph-card", { ...base, history: history.slice(-29, -28) }],
+  ["Pace card on basic access, in the editor", "xert-pace-card", basicData, basic, true],
+];
+const only = new URLSearchParams(location.search).get("only");
+for (const [title, type, details, account = full, preview = false] of SHOWN) {
+  if (only && !title.startsWith(only)) continue;
+  const place = document.createElement("div"), card = document.createElement(type);
+  place.innerHTML = `<h1>${title}</h1>`;
+  card.feed = new Feed();
+  card.setConfig({});
+  card.preview = preview;
+  card.hass = { states: {}, themes: { darkMode: !light }, locale: { first_weekday: "monday" }, config: { time_zone: "UTC" },
+    callWS: async (message) => (message.type === "xert/accounts" ? [account] : details) };
+  place.append(card);
+  document.querySelector("main").append(place);
+}
+</script>
+</html>

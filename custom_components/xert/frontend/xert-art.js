@@ -9,11 +9,13 @@ export const PALETTE = {
     ink: "#e8eaed", ink2: "#a3a8b0", line: "#33363b", track: "#2d3035", hill: "#262a2f", card: "#1c1c1c",
     low: "#2e72d9", high: "#c48a12", peak: "#d4374d", onWater: WATER_INK,
     behind: "#e0455a", pace: "#8fe388", behindText: "#f0687a", paceText: "#8fe388", aheadText: "#e2ab2e",
+    lineA: "#3f86f0", lineB: "#c48a12",
   },
   light: {
     ink: "#1b1e23", ink2: "#5b626c", line: "#dcdfe4", track: "#e7e9ed", hill: "#f1f3f5", card: "#ffffff",
     low: "#2874d0", high: "#eda100", peak: "#d43b3a", onWater: WATER_INK,
     behind: "#e34948", pace: "#4fb64a", behindText: "#c42f35", paceText: "#2b7a2b", aheadText: "#8a5a00",
+    lineA: "#2a78d6", lineB: "#b87a00",
   },
 };
 const FONT = "font-family:inherit";
@@ -128,6 +130,12 @@ export class Road {
     this.target = { position: 0, rpm: PACE_RPM };
   }
 
+  /** Go on in another svg, from where we were. */
+  attach(svg) {
+    this.svg = svg;
+    this.built = undefined;
+  }
+
   get turns() {
     return { you: this.you / (2 * Math.PI), pace: this.pace / (2 * Math.PI) };
   }
@@ -211,6 +219,11 @@ export class Bucket {
     this.id = uniqueId();
     this.time = 0;
     this.shown = {};
+  }
+
+  attach(el) {
+    this.el = el;
+    this.dark = undefined;
   }
 
   update({ done, target, dark }) {
