@@ -10,20 +10,23 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import XertAuthError, XertClient, XertError, XertNoData
+from .api import XertAuthError, XertClient, XertError, XertNoData, XertScopeError
 from .const import ACCESS_BASIC, DOMAIN
+from .history import HistoryStore, async_import, fitness_point
 from .models import (
     Fitness,
     Pace,
+    Point,
     Today,
     parse_basic,
     parse_fitness,
     parse_history,
+    parse_load_done,
     parse_pacer,
     parse_plan,
     parse_rides,
@@ -41,6 +44,7 @@ KEEP_FOR = timedelta(hours=2)
 
 HISTORY_DAYS = 400
 PLANNED_DAYS = 30
+LOAD_DAYS = 30
 RIDE_DAYS = 29  # With tomorrow, for riders ahead of UTC, this is the 31 days Xert allows.
 SUGGESTIONS = 5
 BASIC_SHARED_SECONDS = 300
@@ -81,17 +85,19 @@ class GroupCoordinator[T](DataUpdateCoordinator[T]):
         except XertNoData:
             data = self._empty
         except XertError as err:
-            return self._failed(err)
+            return await self._failed(err)
         self.last_success = dt_util.utcnow()
         self.last_error = None
         async_sync_issues(self._hub)
+        await self._hub.store.async_set_sign_in_valid(True)
         return data
 
-    @callback
-    def _failed(self, err: XertError) -> T:
+    async def _failed(self, err: XertError) -> T:
         self.last_error = err.code
         async_sync_issues(self._hub)
         if isinstance(err, XertAuthError):
+            if not isinstance(err, XertScopeError):
+                await self._hub.store.async_set_sign_in_valid(False)
             # HA's coordinator would never poll this group again if it got the auth error.
             self.config_entry.async_start_reauth(self.hass, data={"reason": err.message})
             if self.data is None and self.config_entry.state is ConfigEntryState.SETUP_IN_PROGRESS:
@@ -112,6 +118,9 @@ class XertHub:
         self.prefix: str = entry.data["prefix"]
         self.name: str = entry.data["name"]
         self.groups: dict[str, GroupCoordinator[Any]] = {}
+        self.store = HistoryStore(hass, entry.entry_id)
+        self._imported = False
+        self._basic_recorded: tuple[Any, ...] | None = None
         self._client = client
         self._program: Mapping[str, Any] = {}
         self._newest_ride: str | None = None
@@ -135,6 +144,11 @@ class XertHub:
         self.groups[group] = GroupCoordinator(self, group, interval, fetch, empty)
 
     @property
+    def display_name(self) -> str:
+        """The first account needs no name of its own."""
+        return "Xert" if self.prefix == DOMAIN else f"Xert {self.name}"
+
+    @property
     def oldest_success(self) -> datetime | None:
         """Since when anything shown may be out of date.
 
@@ -145,6 +159,7 @@ class XertHub:
 
     async def async_start(self) -> None:
         """Read everything once, and then keep it up to date. Only fitness has to succeed."""
+        await self.store.async_load()
         await self.groups["fitness"].async_config_entry_first_refresh()
         await self.groups["today"].async_refresh()  # Says which kind of pace applies.
         others = [self.groups[name] for name in ("pace", "week", "rides") if name in self.groups]
@@ -205,17 +220,33 @@ class XertHub:
         self._newest_ride = newest
         return rides
 
-    async def _history(self) -> tuple[Any, ...]:
+    async def _history(self) -> tuple[Point, ...]:
         today = self._date()
-        done, planned = await asyncio.gather(
-            self._client.get("fitness/history", kind="completed", **_period(today, HISTORY_DAYS, 0)),
-            self._client.get("fitness/history", kind="planned", **_period(today, 0, PLANNED_DAYS)),
+        start = today - timedelta(days=HISTORY_DAYS)
+        done, planned, targets = await asyncio.gather(
+            self._get_or_nothing("fitness/history", kind="completed", **_period(today, HISTORY_DAYS, 0)),
+            self._get_or_nothing("fitness/history", kind="planned", **_period(today, 0, PLANNED_DAYS)),
+            self._get_or_nothing("training/targets", **_period(today, LOAD_DAYS, 0)),
         )
         zone = dt_util.get_default_time_zone()
-        return (
-            *(point for point in parse_history(done, zone) if not point.planned),
-            *(point for point in parse_history(planned, zone) if point.planned),
-        )
+        points = tuple(point for point in parse_history(done, zone) if not point.planned)
+        changed = await self.store.async_merge(points, start)
+        changed |= await self.store.async_merge_load_done(parse_load_done(targets))
+        self._import(changed)
+        return (*points, *(point for point in parse_history(planned, zone) if point.planned))
+
+    async def _get_or_nothing(self, path: str, **params: str) -> dict[str, Any]:
+        """One part without data, such as planned training without a plan, says nothing about the others."""
+        try:
+            return await self._client.get(path, **params)
+        except XertNoData:
+            return {}
+
+    def _import(self, changed: bool) -> None:
+        """Write the statistics when something changed, and once after each start."""
+        if changed or not self._imported:
+            self._imported = True
+            async_import(self.hass, self, self.store)
 
     # Basic access: two requests hold all there is
 
@@ -232,7 +263,20 @@ class XertHub:
         if isinstance(result, XertError):
             raise result
         assert result
-        return parse_basic(*result, self._date(), dt_util.get_default_time_zone())
+        fitness, today, ride = parse_basic(*result, self._date(), dt_util.get_default_time_zone())
+        await self._record_basic(fitness, today)
+        return fitness, today, ride
+
+    async def _record_basic(self, fitness: Fitness, today: Today) -> None:
+        """Keep a reading for each day, taken again when a ride was added."""
+        assert today.day
+        reading = (today.day, today.done.total)
+        if reading == self._basic_recorded:
+            return
+        self._basic_recorded = reading
+        changed = await self.store.async_merge([fitness_point(today.day, fitness)], today.day)
+        changed |= await self.store.async_merge_load_done({today.day: today.done.total or 0})
+        self._import(changed)
 
     async def _basic_request(self) -> tuple[dict[str, Any], dict[str, Any]]:
         return await asyncio.gather(

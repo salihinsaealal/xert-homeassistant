@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -10,6 +12,8 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ServiceValidationErr
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 from .api import XertClient
@@ -18,6 +22,7 @@ from .config_flow import make_prefix
 from .const import ACCESS_FULL, DOMAIN
 from .coordinator import XertConfigEntry, XertHub
 from .entity import async_create_account_device
+from .history import HistoryStore, async_clear_statistics, async_daily_check
 from .repairs import async_clear_issues
 
 PLATFORMS = [Platform.BUTTON, Platform.SENSOR]
@@ -46,6 +51,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     schema = vol.Schema({vol.Optional("entry_id"): cv.string})
     hass.services.async_register(DOMAIN, "refresh_data", refresh, schema=schema)
+
+    async def daily_check(now: datetime | None = None) -> None:
+        await async_daily_check(hass)
+
+    async_track_time_interval(hass, daily_check, timedelta(days=1), cancel_on_shutdown=True)
+    async_at_started(hass, daily_check)
     return True
 
 
@@ -72,6 +83,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: XertConfigEntry) -> boo
 async def async_remove_entry(hass: HomeAssistant, entry: XertConfigEntry) -> None:
     """Remove what an account left behind."""
     async_clear_issues(hass, entry.entry_id)
+    await HistoryStore(hass, entry.entry_id).async_remove()
+    if "prefix" in entry.data:
+        async_clear_statistics(hass, entry.data["prefix"])
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

@@ -109,6 +109,10 @@
     "setup_required": {
       "title": "{name}: finish setting up on Xert",
       "description": "Xert needs you to finish setting up your account on xertonline.com before it can share data. This notice goes away by itself afterwards."
+    },
+    "data_removed_soon": {
+      "title": "{name}: sign in to Xert to keep your history",
+      "description": "The sign-in for {name} has not worked for over three weeks. Xert's terms allow its data to be kept for 30 days without one, so the stored history will be removed on {date}.\n\nSign in again under Settings > Devices & services to keep it. If you sign in later, up to 400 days are read from Xert again."
     }
   },
   "entity": {

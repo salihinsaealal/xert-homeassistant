@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.repairs import ConfirmRepairFlow, RepairsFlow
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, XERT_URL
 
@@ -16,6 +19,8 @@ if TYPE_CHECKING:
 
 # Xert's error code -> our notice, and whether it leads somewhere in Home Assistant.
 NOTICES = {"subscription_required": ("subscription_ended", True), "setup_required": ("setup_required", False)}
+
+REMOVAL = "data_removed_soon"
 
 
 @callback
@@ -41,9 +46,27 @@ def async_sync_issues(hub: XertHub) -> None:
 
 
 @callback
+def async_sync_removal_notice(hass: HomeAssistant, entry: ConfigEntry, on: datetime | None) -> None:
+    """Warn before stored data is removed, as Xert's terms require without a sign-in."""
+    issue_id = f"{REMOVAL}_{entry.entry_id}"
+    if on is None:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=REMOVAL,
+        translation_placeholders={"name": entry.title, "date": dt_util.as_local(on).date().isoformat()},
+    )
+
+
+@callback
 def async_clear_issues(hass: HomeAssistant, entry_id: str) -> None:
     """Remove an account's notices."""
-    for notice, _ in NOTICES.values():
+    for notice in (*(notice for notice, _ in NOTICES.values()), REMOVAL):
         ir.async_delete_issue(hass, DOMAIN, f"{notice}_{entry_id}")
 
 

@@ -265,6 +265,12 @@ def parse_today(targets: Mapping[str, Any], today_reply: Mapping[str, Any]) -> T
     )
 
 
+def parse_load_done(targets: Mapping[str, Any]) -> dict[date, float]:
+    """Read what was done each day from training/targets."""
+    loads = ((_day(item.get("date")), _load(item.get("completed")).total) for item in _items(targets.get("days")))
+    return {day: load for day, load in loads if day and load is not None}
+
+
 # Behind or ahead
 
 

@@ -14,23 +14,17 @@ from .coordinator import GroupCoordinator, XertHub
 ACCOUNT = "account"  # The parent device.
 
 
-def _account_name(hub: XertHub) -> str:
-    """The first account needs no name of its own."""
-    return "Xert" if hub.prefix == DOMAIN else f"Xert {hub.name}"
-
-
 async def async_create_account_device(hass: HomeAssistant, hub: XertHub) -> None:
     """Create the parent device, before the devices that point to it."""
     integration = await async_get_integration(hass, DOMAIN)
     dr.async_get(hass).async_get_or_create(
         config_entry_id=hub.entry.entry_id,
         identifiers={(DOMAIN, hub.entry.entry_id)},
-        name=_account_name(hub),
+        name=hub.display_name,
         manufacturer="Xert",
         model="Account",
         entry_type=DeviceEntryType.SERVICE,
         sw_version=str(integration.version),
-        hw_version=None,
         configuration_url=XERT_URL,
     )
 
@@ -42,7 +36,7 @@ def device_info(hub: XertHub, device: str) -> DeviceInfo:
         return DeviceInfo(identifiers={(DOMAIN, entry_id)})
     return DeviceInfo(
         identifiers={(DOMAIN, f"{entry_id}_{device}")},
-        name=f"{_account_name(hub)} {device.capitalize()}",
+        name=f"{hub.display_name} {device.capitalize()}",
         manufacturer="Xert",
         entry_type=DeviceEntryType.SERVICE,
         configuration_url=XERT_URL,
