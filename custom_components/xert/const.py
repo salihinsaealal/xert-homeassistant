@@ -3,6 +3,10 @@ from datetime import timedelta
 
 DOMAIN = "xert"
 
+API_URL = "https://www.xertonline.com/oauth/v2/"
+
+# 2.x names below are removed together with the code that uses them.
+
 # API Configuration
 API_BASE_URL = "https://www.xertonline.com/oauth"
 TOKEN_URL = "https://www.xertonline.com/oauth/token"
