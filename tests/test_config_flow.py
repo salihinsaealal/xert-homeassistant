@@ -225,7 +225,7 @@ async def test_same_username_twice_aborts(hass, aioclient_mock):
 
 
 async def test_second_account_gets_its_own_prefix(hass, aioclient_mock):
-    mock_xert(aioclient_mock, USER | {"username": "ali", "name": "Ali"})
+    mock_xert(aioclient_mock, user=USER | {"username": "ali", "name": "Ali"})
     aioclient_mock.post(TOKEN_URL, json=token(2))
     full_entry().add_to_hass(hass)
     assert (await full(hass))["data"]["prefix"] == "xert_ali"
@@ -242,7 +242,7 @@ async def test_reauth_saves_the_new_sign_in(hass, aioclient_mock):
 
 
 async def test_reauth_other_username_refused(hass, aioclient_mock):
-    mock_xert(aioclient_mock, USER | {"username": "someone_else"})
+    mock_xert(aioclient_mock, user=USER | {"username": "someone_else"})
     aioclient_mock.post(TOKEN_URL, json=token(2))
     entry = full_entry()
     entry.add_to_hass(hass)
@@ -337,8 +337,7 @@ async def test_rejected_refresh_asks_to_sign_in(hass, aioclient_mock):
 
 
 async def test_xert_down_at_startup_retries(hass, aioclient_mock):
-    aioclient_mock.get(API_URL + "training_info", status=500, text="<html>")
-    aioclient_mock.get(API_URL + "user", status=500, text="<html>")
+    mock_xert(aioclient_mock, everything=500)
     entry = full_entry()
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)

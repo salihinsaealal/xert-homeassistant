@@ -1,0 +1,261 @@
+"""Each group is fetched on its own, and says clearly what is wrong."""
+
+import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
+
+from custom_components.xert.const import DOMAIN
+from custom_components.xert.models import Pace
+
+from .common import TOKEN_URL, basic_entry, fixture, full_entry, mock_xert, pass_time, requests, set_up, token
+
+
+@pytest.fixture(autouse=True)
+def on_the_day(freezer):
+    freezer.move_to("2026-12-23 12:00:00+00:00")
+
+
+def status(stars):
+    return fixture("status") | {"stars": stars}
+
+
+def plan_today():
+    today = fixture("today")
+    return today | {"program": today["program"] | {"forecast_ai": True}}
+
+
+def issues(hass):
+    return {issue.translation_key for issue in ir.async_get(hass).issues.values() if issue.domain == DOMAIN}
+
+
+async def test_loads_every_group(hass, aioclient_mock):
+    mock_xert(aioclient_mock)
+    entry = full_entry()
+    await set_up(hass, entry)
+    hub = entry.runtime_data
+    assert entry.state is ConfigEntryState.LOADED
+    assert list(hub.groups) == ["fitness", "today", "pace", "week", "rides", "history"]
+    assert all(group.last_update_success for group in hub.groups.values())
+    assert hub.groups["pace"].data.state == "behind"
+    assert len(hub.groups["week"].data) == 15
+    assert [p.path for p in hub.groups["history"].data] == ["bt1", "ride1", "ride1b", "ride3", "plan2"]
+    assert hub.oldest_success is not None
+
+
+async def test_dates_asked_for(hass, aioclient_mock):
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry())
+    week = requests(aioclient_mock, "calendar")[0][1].query
+    assert (week["from"], week["to"]) == ("2026-12-16", "2026-12-30")
+    done, planned = (call[1].query for call in requests(aioclient_mock, "fitness/history"))
+    assert (done["kind"], done["from"], done["to"]) == ("completed", "2025-11-18", "2026-12-23")
+    assert (planned["kind"], planned["from"], planned["to"]) == ("planned", "2026-12-23", "2027-01-22")
+    assert requests(aioclient_mock, "activity")[0][1].query["include_details"] == "1"
+
+
+async def test_failed_group_keeps_value_for_two_hours(hass, aioclient_mock, freezer):
+    mock_xert(aioclient_mock)
+    entry = full_entry(left=86400)
+    await set_up(hass, entry)
+    fitness = entry.runtime_data.groups["fitness"]
+    reached = fitness.last_success
+    mock_xert(aioclient_mock, everything=500)
+    for _ in range(7):
+        await pass_time(hass, freezer, minutes=15, seconds=1)
+    assert fitness.last_update_success
+    assert fitness.data.stars == 3.4
+    assert fitness.last_success == reached
+    assert fitness.last_error == "server_error"
+    await pass_time(hass, freezer, minutes=16)
+    assert not fitness.last_update_success
+
+    mock_xert(aioclient_mock, training__status=status(4))
+    await pass_time(hass, freezer, minutes=16)
+    assert fitness.last_update_success
+    assert fitness.data.stars == 4
+    assert fitness.last_error is None
+
+
+async def test_one_group_failing_leaves_others(hass, aioclient_mock, freezer):
+    mock_xert(aioclient_mock)
+    entry = full_entry(left=86400)
+    await set_up(hass, entry)
+    groups = entry.runtime_data.groups
+    for _ in range(9):
+        mock_xert(aioclient_mock, training__pacer=500, training__status=status(4))
+        await pass_time(hass, freezer, minutes=16)
+    assert not groups["pace"].last_update_success
+    assert groups["fitness"].last_update_success
+    assert groups["fitness"].data.stars == 4
+    assert entry.runtime_data.oldest_success == groups["pace"].last_success
+
+
+async def test_startup_without_data_retries(hass, aioclient_mock):
+    mock_xert(aioclient_mock, everything=500)
+    entry = full_entry()
+    await set_up(hass, entry)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_startup_other_group_failing_still_loads(hass, aioclient_mock):
+    mock_xert(aioclient_mock, calendar=500, fitness__history=500)
+    entry = full_entry()
+    await set_up(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert not entry.runtime_data.groups["week"].last_update_success
+
+
+async def test_auth_error_starts_one_reauth(hass, aioclient_mock, freezer):
+    mock_xert(aioclient_mock)
+    entry = full_entry()
+    await set_up(hass, entry)
+    mock_xert(aioclient_mock, everything=401)
+    aioclient_mock.post(TOKEN_URL, json=token(2))
+    for _ in range(3):
+        await pass_time(hass, freezer, minutes=16)
+    flows = hass.config_entries.flow.async_progress()
+    assert [flow["context"]["source"] for flow in flows] == ["reauth"]
+    # Still shows the last values: signing in again may take the rider a while.
+    assert entry.runtime_data.groups["fitness"].last_update_success
+
+
+async def test_missing_permission_is_named_when_asking_to_sign_in(hass, aioclient_mock):
+    message = {"error": "insufficient_scope", "message": "This needs training:read"}
+    mock_xert(aioclient_mock, training__status=(403, message))
+    entry = full_entry()
+    await set_up(hass, entry)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    flow = hass.config_entries.flow.async_progress()[0]
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"])
+    assert "training:read" in result["description_placeholders"]["reason"]
+
+
+async def test_subscription_ended_creates_repair(hass, aioclient_mock, freezer):
+    mock_xert(aioclient_mock)
+    entry = full_entry(left=86400)
+    await set_up(hass, entry)
+    mock_xert(aioclient_mock, training__pacer=403)
+    await pass_time(hass, freezer, minutes=16)
+    assert issues(hass) == {"subscription_ended"}
+    mock_xert(aioclient_mock)
+    await pass_time(hass, freezer, minutes=16)
+    assert issues(hass) == set()
+
+
+async def test_subscription_repair_leads_to_the_key_form(hass, aioclient_mock, freezer):
+    assert await async_setup_component(hass, "repairs", {})
+    mock_xert(aioclient_mock)
+    entry = full_entry(left=86400)
+    await set_up(hass, entry)
+    mock_xert(aioclient_mock, everything=403)
+    await pass_time(hass, freezer, minutes=16)
+
+    from homeassistant.components.repairs import repairs_flow_manager
+
+    manager = repairs_flow_manager(hass)
+    issue_id = next(i.issue_id for i in ir.async_get(hass).issues.values() if i.domain == DOMAIN)
+    result = await manager.async_init(DOMAIN, data={"issue_id": issue_id})
+    assert result["step_id"] == "confirm"
+    result = await manager.async_configure(result["flow_id"], {})
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert [flow["step_id"] for flow in hass.config_entries.flow.async_progress()] == ["basic"]
+
+
+async def test_setup_required_creates_repair(hass, aioclient_mock):
+    mock_xert(aioclient_mock, everything=409)
+    entry = full_entry()
+    await set_up(hass, entry)
+    assert issues(hass) == {"setup_required"}
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert issues(hass) == set()
+
+
+async def test_no_data_reads_unknown(hass, aioclient_mock):
+    mock_xert(aioclient_mock, everything=404)
+    entry = full_entry()
+    await set_up(hass, entry)
+    groups = entry.runtime_data.groups
+    assert entry.state is ConfigEntryState.LOADED
+    assert all(group.last_update_success for group in groups.values())
+    assert groups["fitness"].data.threshold is None
+    assert groups["pace"].data == Pace("pacer")
+    assert groups["week"].data == ()
+
+
+async def test_plan_starts_overnight_switches_endpoint(hass, aioclient_mock, freezer):
+    mock_xert(aioclient_mock)
+    entry = full_entry(left=86400)
+    await set_up(hass, entry)
+    pace = entry.runtime_data.groups["pace"]
+    assert pace.data.kind == "pacer"
+    assert not requests(aioclient_mock, "plan/progress")
+
+    mock_xert(aioclient_mock, training__today=plan_today(), training__pacer={"available": False})
+    await pass_time(hass, freezer, minutes=16)
+    assert (pace.data.kind, pace.data.day) == ("plan", 21)
+
+    ended = {"available": False, "program": fixture("today")["program"]}
+    mock_xert(aioclient_mock, plan__progress=ended)
+    await pass_time(hass, freezer, minutes=16)
+    assert (pace.data.kind, pace.data.state) == ("pacer", "behind")
+
+
+async def test_new_ride_refreshes_history(hass, aioclient_mock, freezer):
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry(left=86400))
+    mock_xert(aioclient_mock)
+    await pass_time(hass, freezer, minutes=31)
+    assert not requests(aioclient_mock, "fitness/history")
+    activity = fixture("activity")
+    new = activity["activities"][0] | {"path": "ride4", "start_date": "2026-12-23T12:20:00+00:00"}
+    mock_xert(aioclient_mock, activity={"activities": [new, *activity["activities"]]})
+    await pass_time(hass, freezer, minutes=31)
+    assert len(requests(aioclient_mock, "fitness/history")) == 2
+
+
+async def test_requests_per_hour_under_40(hass, aioclient_mock, freezer):
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry(left=86400))
+    aioclient_mock.mock_calls.clear()
+    for _ in range(60):
+        await pass_time(hass, freezer, minutes=1)
+    assert 20 <= len(aioclient_mock.mock_calls) < 40
+
+
+async def test_basic_shares_its_two_requests(hass, aioclient_mock, freezer):
+    mock_xert(aioclient_mock)
+    entry = basic_entry()
+    await set_up(hass, entry)
+    groups = entry.runtime_data.groups
+    assert list(groups) == ["fitness", "today", "rides"]
+    assert len(aioclient_mock.mock_calls) == 2
+    assert groups["fitness"].data.threshold == 268.4
+    assert groups["today"].data.done.total == 54
+    assert groups["rides"].data[0].path == "ride3"
+    aioclient_mock.mock_calls.clear()
+    for _ in range(60):
+        await pass_time(hass, freezer, minutes=1)
+    assert 6 <= len(aioclient_mock.mock_calls) <= 10
+
+
+@pytest.mark.parametrize("entry", [full_entry, basic_entry])
+async def test_refresh_all_asks_xert_again(hass, aioclient_mock, entry):
+    mock_xert(aioclient_mock)
+    entry = entry()
+    await set_up(hass, entry)
+    before = len(aioclient_mock.mock_calls)
+    await entry.runtime_data.async_refresh_all()
+    assert len(aioclient_mock.mock_calls) == 2 * before
+
+
+async def test_unload_stops_asking(hass, aioclient_mock, freezer):
+    mock_xert(aioclient_mock)
+    entry = full_entry()
+    await set_up(hass, entry)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    aioclient_mock.mock_calls.clear()
+    await pass_time(hass, freezer, hours=7)
+    assert not aioclient_mock.mock_calls

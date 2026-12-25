@@ -4,15 +4,17 @@ from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import XertAuthError, XertClient, XertError, XertNoData
+from .api import XertClient
 from .auth import token_source
 from .config_flow import make_prefix
 from .const import ACCESS_FULL, DOMAIN
+from .coordinator import XertConfigEntry, XertHub
+from .repairs import async_clear_issues
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -25,26 +27,27 @@ RENAMED = {
 REMOVED = ("training_progress", "workout_manager", "token_status")
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: XertConfigEntry) -> bool:
     """Set up an account."""
     if not entry.data.get("token"):
-        raise ConfigEntryAuthFailed("Version 3 needs a new sign-in")
+        reason = "Version 3 needs a new sign-in."
+        entry.async_start_reauth(hass, data={"reason": reason})
+        raise ConfigEntryAuthFailed(reason)
     client = XertClient(async_get_clientsession(hass), token_source(hass, entry))
-    try:
-        await client.get("training_info")
-    except XertNoData:
-        pass
-    except XertAuthError as err:
-        raise ConfigEntryAuthFailed(str(err)) from err
-    except XertError as err:
-        raise ConfigEntryNotReady(str(err)) from err
-    entry.runtime_data = client
+    hub = XertHub(hass, entry, client)
+    await hub.async_start()
+    entry.runtime_data = hub
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: XertConfigEntry) -> bool:
     """Unload an account."""
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: XertConfigEntry) -> None:
+    """Remove what an account left behind."""
+    async_clear_issues(hass, entry.entry_id)
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

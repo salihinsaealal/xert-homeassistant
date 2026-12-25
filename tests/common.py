@@ -2,15 +2,21 @@
 
 import json
 import time
+from datetime import timedelta
 from pathlib import Path
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.xert.const import API_URL, DOMAIN
 
 TOKEN_URL = "https://www.xertonline.com/oauth/token"
-USER = {"username": "rider1", "name": "Rider One", "email": "rider@example.com", "weight": 70}
-INFO = {"status": "Fresh", "signature": {"ftp": 250, "ltp": 200, "hie": 20, "pp": 1000}, "wotd": None}
+
+
+def fixture(name):
+    return json.loads((Path(__file__).parent / "fixtures" / f"{name}.json").read_text())
+
+
+USER = fixture("user")
 
 
 def token(n=1, expires_in=3600, refresh=True):
@@ -59,14 +65,53 @@ def basic_entry(prefix="xert", left=7 * 86400, **data):
     )
 
 
-def mock_xert(aioclient_mock, user=USER):
-    aioclient_mock.get(API_URL + "user", json=user)
-    aioclient_mock.get(API_URL + "training_info", json=INFO)
+REPLIES = {
+    "user": "user",
+    "training/status": "status",
+    "training/targets": "targets",
+    "training/today": "today",
+    "training/pacer": "pacer",
+    "plan/progress": "plan",
+    "calendar": "calendar",
+    "activity": "activity",
+    "fitness/history": "history",
+    "training_info": "training_info",
+}
+ERRORS = {
+    401: "invalid_token",
+    403: "subscription_required",
+    404: "not_found",
+    409: "setup_required",
+    500: "server_error",
+}
+
+
+def mock_xert(aioclient_mock, everything=None, **changes):
+    """Answer every endpoint. A change is a reply, or a status for its usual error; "/" is "__"."""
+    aioclient_mock.clear_requests()
+    for path, name in REPLIES.items():
+        reply = changes.get(path.replace("/", "__"), everything or fixture(name))
+        if isinstance(reply, int):
+            reply = (reply, {"error": ERRORS[reply], "message": "why"})
+        status, body = reply if isinstance(reply, tuple) else (200, reply)
+        aioclient_mock.get(API_URL + path, status=status, json=body)
+
+
+async def set_up(hass, entry):
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def pass_time(hass, freezer, **delta):
+    freezer.tick(timedelta(**delta))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+def requests(aioclient_mock, path):
+    return [call for call in aioclient_mock.mock_calls if str(call[1].with_query(None)) == API_URL + path]
 
 
 def token_posts(aioclient_mock):
     return [call[2] for call in aioclient_mock.mock_calls if call[0].lower() == "post"]
-
-
-def fixture(name):
-    return json.loads((Path(__file__).parent / "fixtures" / f"{name}.json").read_text())

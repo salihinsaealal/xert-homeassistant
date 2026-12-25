@@ -64,6 +64,7 @@ class XertConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
     def __init__(self) -> None:
         super().__init__()
         self._pending: dict[str, Any] = {}
+        self._reason = ""
 
     @property
     def logger(self) -> logging.Logger:
@@ -85,8 +86,8 @@ class XertConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         options = [ACCESS_FULL, ACCESS_BASIC]
         if SHARED_CLIENT_ID:
             options.insert(0, "shared")
-        name = self._target.title if self._target else ""
-        return self.async_show_menu(step_id=step_id, menu_options=options, description_placeholders={"name": name})
+        placeholders = {"name": self._target.title if self._target else "", "reason": self._reason}
+        return self.async_show_menu(step_id=step_id, menu_options=options, description_placeholders=placeholders)
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Add an account."""
@@ -94,6 +95,9 @@ class XertConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Sign in again."""
+        self._reason = str(entry_data.get("reason") or "")
+        if entry_data.get("step") == ACCESS_BASIC:
+            return await self.async_step_basic()
         return self._menu("reauth_confirm")
 
     async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

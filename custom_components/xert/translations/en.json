@@ -17,7 +17,7 @@
       },
       "reauth_confirm": {
         "title": "Sign in to Xert again",
-        "description": "Xert no longer accepts the sign-in for {name}. Your entities and history are kept.",
+        "description": "{name} needs a new sign-in. Your entities and history are kept.\n\n{reason}",
         "menu_options": {
           "shared": "Sign in with Xert",
           "full": "Your own Xert app",
@@ -92,6 +92,23 @@
       "no_url_available": "Home Assistant has no address Xert can return to. [How to fix it]({docs_url})",
       "reauth_successful": "Signed in again.",
       "reconfigure_successful": "Your sign-in was changed."
+    }
+  },
+  "issues": {
+    "subscription_ended": {
+      "title": "{name}: Xert says the subscription has ended",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Continue without a subscription",
+            "description": "Xert no longer shares everything for {name}, because the subscription or trial has ended.\n\nYou can go on with your Xert key and secret. That shows fitness, today's target and rides, and keeps your entities and history. Submit to open the form. It appears under Settings > Devices & services.\n\nIf you renew on Xert instead, this notice goes away by itself."
+          }
+        }
+      }
+    },
+    "setup_required": {
+      "title": "{name}: finish setting up on Xert",
+      "description": "Xert needs you to finish setting up your account on xertonline.com before it can share data. This notice goes away by itself afterwards."
     }
   }
 }
