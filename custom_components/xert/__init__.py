@@ -1,161 +1,82 @@
-"""The Xert integration."""
+"""Pace Rider: training data from Xert."""
+
 from __future__ import annotations
 
-import asyncio
-import logging
-from datetime import timedelta
-from typing import Any
-
-import voluptuous as vol
-
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.device_registry import async_get as async_get_device_registry
 
-from .const import DOMAIN, UPDATE_INTERVAL
-from .coordinator import XertDataUpdateCoordinator
-from .version import __version__
+from .api import XertAuthError, XertClient, XertError, XertNoData
+from .auth import token_source
+from .config_flow import make_prefix
+from .const import ACCESS_FULL, DOMAIN
 
-_LOGGER = logging.getLogger(__name__)
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS: list[Platform] = [Platform.SENSOR]
-
-# Service schemas
-SERVICE_REFRESH_DATA = "refresh_data"
-SERVICE_DOWNLOAD_WORKOUT = "download_workout"
-
-REFRESH_DATA_SCHEMA = vol.Schema(
-    {
-        vol.Optional("entry_id"): cv.string,
-    }
-)
-
-DOWNLOAD_WORKOUT_SCHEMA = vol.Schema(
-    {
-        vol.Required("workout_id"): cv.string,
-        vol.Optional("format", default="zwo"): vol.In(["zwo", "erg"]),
-    }
-)
+# 2.x sensor -> its device and key in 3.0. The others have no equivalent.
+RENAMED = {
+    "fitness_status": ("fitness", "status"),
+    "recent_activity": ("rides", "last_ride"),
+    "wotd": ("today", "workout_of_the_day"),
+}
+REMOVED = ("training_progress", "workout_manager", "token_status")
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up Xert from a config entry."""
-    hass.data.setdefault(DOMAIN, {})
-
-    session = async_get_clientsession(hass)
-    coordinator = XertDataUpdateCoordinator(
-        hass,
-        session,
-        entry,
-        UPDATE_INTERVAL,
-    )
-
-    await coordinator.async_config_entry_first_refresh()
-
-    hass.data[DOMAIN][entry.entry_id] = coordinator
-
-    # Create device for this integration
-    _create_device(hass, entry, coordinator)
-
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-
-    # Register services on first setup
-    if not hass.services.has_service(DOMAIN, SERVICE_REFRESH_DATA):
-        async def handle_refresh_data(call: ServiceCall) -> None:
-            """Handle refresh data service call."""
-            entry_id = call.data.get("entry_id")
-            
-            if entry_id:
-                # Refresh specific entry
-                if entry_id in hass.data[DOMAIN]:
-                    await hass.data[DOMAIN][entry_id].async_request_refresh()
-                    _LOGGER.info("Refreshed data for entry %s", entry_id)
-                else:
-                    _LOGGER.error("Entry ID %s not found", entry_id)
-            else:
-                # Refresh all entries
-                for coordinator in hass.data[DOMAIN].values():
-                    await coordinator.async_request_refresh()
-                _LOGGER.info("Refreshed data for all Xert integrations")
-
-        hass.services.async_register(
-            DOMAIN,
-            SERVICE_REFRESH_DATA,
-            handle_refresh_data,
-            schema=REFRESH_DATA_SCHEMA,
-        )
-
-    if not hass.services.has_service(DOMAIN, SERVICE_DOWNLOAD_WORKOUT):
-        async def handle_download_workout(call: ServiceCall) -> None:
-            """Handle download workout service call."""
-            workout_id = call.data["workout_id"]
-            format_type = call.data.get("format", "zwo")
-            
-            # Get the first coordinator (assuming single account)
-            coordinators = list(hass.data[DOMAIN].values())
-            if not coordinators:
-                _LOGGER.error("No Xert integration configured")
-                return
-            
-            coordinator = coordinators[0]
-            
-            try:
-                workout_data = await coordinator.download_workout(workout_id, format_type)
-                _LOGGER.info(
-                    "Downloaded workout %s in %s format (%d bytes)",
-                    workout_id,
-                    format_type,
-                    len(workout_data),
-                )
-                # You can save to file or return data as needed
-                # For now, just log success
-            except Exception as err:
-                _LOGGER.error("Failed to download workout: %s", err)
-
-        hass.services.async_register(
-            DOMAIN,
-            SERVICE_DOWNLOAD_WORKOUT,
-            handle_download_workout,
-            schema=DOWNLOAD_WORKOUT_SCHEMA,
-        )
-
+    """Set up an account."""
+    if not entry.data.get("token"):
+        raise ConfigEntryAuthFailed("Version 3 needs a new sign-in")
+    client = XertClient(async_get_clientsession(hass), token_source(hass, entry))
+    try:
+        await client.get("training_info")
+    except XertNoData:
+        pass
+    except XertAuthError as err:
+        raise ConfigEntryAuthFailed(str(err)) from err
+    except XertError as err:
+        raise ConfigEntryNotReady(str(err)) from err
+    entry.runtime_data = client
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload a config entry."""
-    if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        hass.data[DOMAIN].pop(entry.entry_id)
-
-    return unload_ok
+    """Unload an account."""
+    return True
 
 
-async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload config entry."""
-    await async_unload_entry(hass, entry)
-    await async_setup_entry(hass, entry)
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Upgrade an account from 2.x. Its login no longer works, so the rider signs in again."""
+    if entry.version > 2:
+        return False
+    if entry.version == 1:
+        # 2.x asked for a username or an email address. Neither is kept.
+        name = entry.title.split("@")[0].strip() or "Xert"
+        others = hass.config_entries.async_entries(DOMAIN)
+        prefix = make_prefix(name, {e.data["prefix"] for e in others if "prefix" in e.data})
+        _migrate_entities(hass, entry, prefix)
+        hass.config_entries.async_update_entry(
+            entry,
+            version=2,
+            title=name,
+            unique_id=None,
+            data={"access": ACCESS_FULL, "prefix": prefix, "name": name, "username": None, "token": None},
+        )
+    return True
 
 
-def _create_device(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    coordinator: XertDataUpdateCoordinator,
-) -> None:
-    """Create a device for the Xert integration."""
-    device_registry = async_get_device_registry(hass)
-    
-    username = entry.data.get("username", "Xert Online")
-    
-    device_registry.async_get_or_create(
-        config_entry_id=entry.entry_id,
-        identifiers={(DOMAIN, entry.entry_id)},
-        name=f"Xert Online - {username}",
-        manufacturer="Xert Online",
-        model="API Client",
-        sw_version=__version__,
-        hw_version="1.0",
-        configuration_url="https://www.xertonline.com/",
-    )
+@callback
+def _migrate_entities(hass: HomeAssistant, entry: ConfigEntry, prefix: str) -> None:
+    registry = er.async_get(hass)
+    for old in REMOVED:
+        if entity_id := registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_{old}"):
+            registry.async_remove(entity_id)
+    for old, (device, key) in RENAMED.items():
+        if not (entity_id := registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_{old}")):
+            continue
+        registry.async_update_entity(entity_id, new_unique_id=f"{entry.entry_id}_{key}")
+        new_id = f"sensor.{prefix}_{device}_{key}"
+        if registry.async_get(new_id) is None and hass.states.get(new_id) is None:
+            registry.async_update_entity(entity_id, new_entity_id=new_id)

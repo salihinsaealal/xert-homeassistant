@@ -1,13 +1,14 @@
 {
   "domain": "xert",
-  "name": "Xert Online",
-  "documentation": "https://github.com/salihinsaealal/xert-homeassistant",
-  "dependencies": [],
+  "name": "Pace Rider (works with Xert)",
+  "after_dependencies": ["lovelace"],
   "codeowners": ["@salihinsaealal"],
-  "requirements": ["aiohttp>=3.8.0"],
-  "version": "2.0.2",
   "config_flow": true,
-  "iot_class": "cloud_polling",
+  "dependencies": ["frontend", "http", "recorder", "auth", "websocket_api"],
+  "documentation": "https://github.com/salihinsaealal/xert-homeassistant",
   "integration_type": "service",
-  "icon": "icon.png"
-} 
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/salihinsaealal/xert-homeassistant/issues",
+  "requirements": [],
+  "version": "3.0.0"
+}

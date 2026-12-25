@@ -2,50 +2,96 @@
   "config": {
     "step": {
       "user": {
-        "title": "Xert Online Configuration",
-        "description": "Enter your Xert Online credentials to connect to your account.",
-        "data": {
-          "username": "Username",
-          "password": "Password"
+        "title": "Connect to Xert",
+        "description": "Everyone who signs in to this Home Assistant can see this data. Nothing in Xert is ever changed.",
+        "menu_options": {
+          "shared": "Sign in with Xert",
+          "full": "Your own Xert app",
+          "basic": "Your Xert key and secret"
+        },
+        "menu_option_descriptions": {
+          "shared": "The quickest way. Rides from Garmin Connect and Strava don't show.",
+          "full": "Shows everything. Needs a Xert subscription or trial.",
+          "basic": "Works without a subscription. Shows fitness, today's target and rides."
         }
       },
       "reauth_confirm": {
-        "title": "Re-authenticate Xert Online",
-        "description": "Your Xert Online session has expired. Please enter your password for {username} to reconnect.",
-        "data": {
-          "password": "Password"
+        "title": "Sign in to Xert again",
+        "description": "Xert no longer accepts the sign-in for {name}. Your entities and history are kept.",
+        "menu_options": {
+          "shared": "Sign in with Xert",
+          "full": "Your own Xert app",
+          "basic": "Your Xert key and secret"
+        },
+        "menu_option_descriptions": {
+          "shared": "The quickest way. Rides from Garmin Connect and Strava don't show.",
+          "full": "Shows everything. Needs a Xert subscription or trial.",
+          "basic": "Works without a subscription. Shows fitness, today's target and rides."
         }
+      },
+      "reconfigure": {
+        "title": "Change how you sign in",
+        "description": "{name} keeps its entities and history.",
+        "menu_options": {
+          "shared": "Sign in with Xert",
+          "full": "Your own Xert app",
+          "basic": "Your Xert key and secret"
+        },
+        "menu_option_descriptions": {
+          "shared": "The quickest way. Rides from Garmin Connect and Strava don't show.",
+          "full": "Shows everything. Needs a Xert subscription or trial.",
+          "basic": "Works without a subscription. Shows fitness, today's target and rides."
+        }
+      },
+      "shared": {
+        "title": "Sign in with Xert",
+        "description": "Xert will ask you to approve read-only access.\n\nXert doesn't share rides that came from Garmin Connect or Strava this way. To see those, go back and use your own Xert app. You can switch later without losing anything."
+      },
+      "full": {
+        "title": "Your own Xert app",
+        "description": "Open [My App on Xert]({url}), add the address below under Redirect, and paste your Client ID (it starts with xa_). Everyone who signs in to this Home Assistant can see this data.\n\n`{redirect_uri}`",
+        "data": {
+          "client_id": "Client ID"
+        }
+      },
+      "basic": {
+        "title": "Your Xert key and secret",
+        "description": "Open [My App on Xert]({url}) and copy your Client Key and Client Secret. They are stored in this Home Assistant.",
+        "data": {
+          "name": "Name",
+          "key": "Client Key",
+          "secret": "Client Secret"
+        },
+        "data_description": {
+          "name": "Shown on the device page. Your key can't tell us your name.",
+          "key": "Starts with xk_",
+          "secret": "Starts with xs_"
+        }
+      },
+      "confirm_account": {
+        "title": "Is this the same Xert account?",
+        "description": "You are signing in as {new_name}, for the account shown here as {account}.\n\nContinue only if it is the same Xert account. Otherwise two riders' history would be mixed. Close this window to stop."
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to Xert Online",
-      "invalid_auth": "Invalid authentication credentials"
+      "that_is_a_key": "That is a key, not an app's Client ID. Go back and choose your key and secret, or paste the ID that starts with xa_.",
+      "not_a_client_id": "A Client ID starts with xa_.",
+      "that_is_an_app": "That is an app's Client ID. The Client Key starts with xk_.",
+      "invalid_auth": "Xert didn't accept this key and secret.",
+      "cannot_connect": "Xert can't be reached right now. Try again in a few minutes.",
+      "refused": "Xert refused: {reason}"
     },
     "abort": {
-      "already_configured": "Device is already configured",
-      "reauth_successful": "Re-authentication successful"
-    }
-  },
-  "entity": {
-    "sensor": {
-      "xert_fitness_status": {
-        "name": "Fitness Status"
-      },
-      "xert_training_progress": {
-        "name": "Training Progress"
-      },
-      "xert_workout_manager": {
-        "name": "Workout Manager"
-      },
-      "xert_recent_activity": {
-        "name": "Recent Activity"
-      },
-      "xert_token_status": {
-        "name": "Token Status"
-      },
-      "xert_wotd": {
-        "name": "Workout of the Day"
-      }
+      "already_configured": "This Xert account is already set up.",
+      "wrong_account": "That is a different Xert account. Sign in with the one this was set up for, or add it as a new account.",
+      "subscription_required": "Xert says this needs a subscription or trial. Use your key and secret instead.",
+      "cannot_connect": "Xert can't be reached right now. Try again in a few minutes.",
+      "oauth_failed": "Xert didn't complete the sign-in: {reason}",
+      "user_rejected_authorize": "Xert didn't give access: {error}",
+      "authorize_url_timeout": "Creating the sign-in address took too long. Try again.",
+      "no_url_available": "Home Assistant has no address Xert can return to. [How to fix it]({docs_url})",
+      "reauth_successful": "Signed in again.",
+      "reconfigure_successful": "Your sign-in was changed."
     }
   }
-} 
+}

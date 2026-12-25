@@ -133,7 +133,7 @@ class XertClient:
             wait = _seconds(retry_after)
             self._paused_until = time.monotonic() + wait
             raise XertRateLimited(wait)
-        return _parse(status, text)
+        return parse_reply(status, text)
 
 
 def _seconds(retry_after: str | None) -> int:
@@ -143,7 +143,8 @@ def _seconds(retry_after: str | None) -> int:
         return DEFAULT_RETRY_AFTER
 
 
-def _parse(status: int, text: str) -> dict[str, Any]:
+def parse_reply(status: int, text: str) -> dict[str, Any]:
+    """Return the reply, or raise the error it holds."""
     try:
         body = json.loads(text)
     except ValueError:
@@ -153,7 +154,7 @@ def _parse(status: int, text: str) -> dict[str, Any]:
 
     reply = body if isinstance(body, dict) else {}
     code = str(reply.get("error") or f"http_{status}")
-    message = str(reply.get("message") or "")
+    message = str(reply.get("message") or reply.get("error_description") or "")
     if status == HTTPStatus.UNAUTHORIZED:
         raise XertAuthError(code, message, status)
     if not reply or status >= HTTPStatus.INTERNAL_SERVER_ERROR:
