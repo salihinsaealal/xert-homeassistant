@@ -110,5 +110,174 @@
       "title": "{name}: finish setting up on Xert",
       "description": "Xert needs you to finish setting up your account on xertonline.com before it can share data. This notice goes away by itself afterwards."
     }
+  },
+  "entity": {
+    "button": {
+      "refresh": {
+        "name": "Refresh"
+      }
+    },
+    "sensor": {
+      "access": {
+        "name": "Access",
+        "state": {
+          "full": "Full",
+          "basic": "Basic"
+        }
+      },
+      "last_update": {
+        "name": "Last update"
+      },
+      "sign_in_expires": {
+        "name": "Sign-in expires"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "very_fresh": "Very fresh",
+          "fresh": "Fresh",
+          "tired": "Tired",
+          "very_tired": "Very tired",
+          "detraining": "Detraining"
+        }
+      },
+      "level": {
+        "name": "Level",
+        "state": {
+          "recreational": "Recreational",
+          "trained": "Trained",
+          "competitive": "Competitive",
+          "elite": "Elite",
+          "pro_level": "Pro level"
+        }
+      },
+      "stars": {
+        "name": "Stars"
+      },
+      "threshold_power": {
+        "name": "Threshold power"
+      },
+      "lower_threshold_power": {
+        "name": "Lower threshold power"
+      },
+      "peak_power": {
+        "name": "Peak power"
+      },
+      "high_intensity_energy": {
+        "name": "High intensity energy"
+      },
+      "weight": {
+        "name": "Weight"
+      },
+      "training_load": {
+        "name": "Training load"
+      },
+      "recovery_load": {
+        "name": "Recovery load"
+      },
+      "form": {
+        "name": "Form"
+      },
+      "recovery_time": {
+        "name": "Recovery time"
+      },
+      "target": {
+        "name": "Target"
+      },
+      "done": {
+        "name": "Done"
+      },
+      "left": {
+        "name": "Left"
+      },
+      "target_low": {
+        "name": "Target low"
+      },
+      "target_high": {
+        "name": "Target high"
+      },
+      "target_peak": {
+        "name": "Target peak"
+      },
+      "done_low": {
+        "name": "Done low"
+      },
+      "done_high": {
+        "name": "Done high"
+      },
+      "done_peak": {
+        "name": "Done peak"
+      },
+      "week_done": {
+        "name": "This week done"
+      },
+      "week_planned": {
+        "name": "This week planned"
+      },
+      "workout_of_the_day": {
+        "name": "Workout of the day"
+      },
+      "reason": {
+        "name": "Reason"
+      },
+      "state": {
+        "name": "State",
+        "state": {
+          "behind": "Behind",
+          "slightly_behind": "Slightly behind",
+          "on_pace": "On pace",
+          "ahead": "Ahead",
+          "no_data": "No training due yet"
+        }
+      },
+      "difference": {
+        "name": "Difference"
+      },
+      "difference_hours": {
+        "name": "Difference in hours"
+      },
+      "plan_day": {
+        "name": "Plan day"
+      },
+      "plan_completion": {
+        "name": "Plan completion"
+      },
+      "plan_outlook": {
+        "name": "Plan outlook",
+        "state": {
+          "on_track": "On track",
+          "at_risk": "At risk"
+        }
+      },
+      "last_ride": {
+        "name": "Last ride"
+      },
+      "last_ride_load": {
+        "name": "Last ride load"
+      },
+      "last_ride_time": {
+        "name": "Last ride time"
+      },
+      "last_breakthrough": {
+        "name": "Last breakthrough"
+      }
+    }
+  },
+  "services": {
+    "refresh_data": {
+      "name": "Refresh data",
+      "description": "Reads everything from Xert again. Changes nothing in Xert.",
+      "fields": {
+        "entry_id": {
+          "name": "Account",
+          "description": "The account to refresh. All of them if left empty."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "account_not_loaded": {
+      "message": "That Xert account isn't set up or isn't running."
+    }
   }
 }

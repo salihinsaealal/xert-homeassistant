@@ -2,20 +2,25 @@
 
 from __future__ import annotations
 
+import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
 
 from .api import XertClient
 from .auth import token_source
 from .config_flow import make_prefix
 from .const import ACCESS_FULL, DOMAIN
 from .coordinator import XertConfigEntry, XertHub
+from .entity import async_create_account_device
 from .repairs import async_clear_issues
 
+PLATFORMS = [Platform.BUTTON, Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 # 2.x sensor -> its device and key in 3.0. The others have no equivalent.
@@ -25,6 +30,23 @@ RENAMED = {
     "wotd": ("today", "workout_of_the_day"),
 }
 REMOVED = ("training_progress", "workout_manager", "token_status")
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Set up what all accounts share."""
+
+    async def refresh(call: ServiceCall) -> None:
+        entries: list[XertConfigEntry] = hass.config_entries.async_loaded_entries(DOMAIN)
+        if entry_id := call.data.get("entry_id"):
+            entries = [entry for entry in entries if entry.entry_id == entry_id]
+            if not entries:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="account_not_loaded")
+        for entry in entries:
+            await entry.runtime_data.async_refresh_all()
+
+    schema = vol.Schema({vol.Optional("entry_id"): cv.string})
+    hass.services.async_register(DOMAIN, "refresh_data", refresh, schema=schema)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: XertConfigEntry) -> bool:
@@ -37,12 +59,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: XertConfigEntry) -> bool
     hub = XertHub(hass, entry, client)
     await hub.async_start()
     entry.runtime_data = hub
+    await async_create_account_device(hass, hub)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: XertConfigEntry) -> bool:
     """Unload an account."""
-    return True
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: XertConfigEntry) -> None:

@@ -2,6 +2,7 @@
 
 DOMAIN = "xert"
 
+XERT_URL = "https://www.xertonline.com"
 API_URL = "https://www.xertonline.com/oauth/v2/"
 AUTHORIZE_URL = "https://www.xertonline.com/oauth/authorize"
 TOKEN_URL = "https://www.xertonline.com/oauth/token"

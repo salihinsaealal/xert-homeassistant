@@ -136,9 +136,12 @@ class XertHub:
 
     @property
     def oldest_success(self) -> datetime | None:
-        """When the group that is furthest behind was last read."""
-        times = [group.last_success for group in self.groups.values() if group.last_success]
-        return min(times, default=None)
+        """Since when anything shown may be out of date.
+
+        Groups read less often are left out while they are on schedule.
+        """
+        groups = [group for group in self.groups.values() if group.update_interval == SHORT or group.last_error]
+        return min((group.last_success for group in groups if group.last_success), default=None)
 
     async def async_start(self) -> None:
         """Read everything once, and then keep it up to date. Only fitness has to succeed."""

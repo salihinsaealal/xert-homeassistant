@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import issue_registry as ir
 
-from .const import DOMAIN
+from .const import DOMAIN, XERT_URL
 
 if TYPE_CHECKING:
     from .coordinator import XertHub
@@ -33,7 +33,7 @@ def async_sync_issues(hub: XertHub) -> None:
             issue_id,
             data={"entry_id": hub.entry.entry_id},
             is_fixable=fixable,
-            learn_more_url="https://www.xertonline.com",
+            learn_more_url=XERT_URL,
             severity=ir.IssueSeverity.WARNING,
             translation_key=notice,
             translation_placeholders={"name": hub.entry.title},

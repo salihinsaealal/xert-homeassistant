@@ -1,0 +1,66 @@
+{
+  "entity": {
+    "button": {
+      "refresh": { "default": "mdi:refresh" }
+    },
+    "sensor": {
+      "access": { "default": "mdi:key-variant" },
+      "last_update": { "default": "mdi:cloud-check-outline" },
+      "sign_in_expires": { "default": "mdi:clock-alert-outline" },
+      "status": {
+        "default": "mdi:battery-heart-variant",
+        "state": {
+          "very_fresh": "mdi:battery-high",
+          "fresh": "mdi:battery-medium",
+          "tired": "mdi:battery-low",
+          "very_tired": "mdi:battery-alert-variant-outline",
+          "detraining": "mdi:trending-down"
+        }
+      },
+      "level": { "default": "mdi:medal-outline" },
+      "stars": { "default": "mdi:star-outline" },
+      "threshold_power": { "default": "mdi:lightning-bolt" },
+      "lower_threshold_power": { "default": "mdi:lightning-bolt-outline" },
+      "peak_power": { "default": "mdi:arm-flex" },
+      "high_intensity_energy": { "default": "mdi:fire" },
+      "weight": { "default": "mdi:scale-bathroom" },
+      "training_load": { "default": "mdi:chart-line" },
+      "recovery_load": { "default": "mdi:sleep" },
+      "form": { "default": "mdi:scale-balance" },
+      "recovery_time": { "default": "mdi:timer-sand" },
+      "target": { "default": "mdi:bullseye-arrow" },
+      "done": { "default": "mdi:check-circle-outline" },
+      "left": { "default": "mdi:progress-clock" },
+      "target_low": { "default": "mdi:bullseye" },
+      "target_high": { "default": "mdi:bullseye" },
+      "target_peak": { "default": "mdi:bullseye" },
+      "done_low": { "default": "mdi:check" },
+      "done_high": { "default": "mdi:check" },
+      "done_peak": { "default": "mdi:check" },
+      "week_done": { "default": "mdi:calendar-check" },
+      "week_planned": { "default": "mdi:calendar-week" },
+      "workout_of_the_day": { "default": "mdi:bike" },
+      "reason": { "default": "mdi:comment-text-outline" },
+      "state": {
+        "default": "mdi:bike-fast",
+        "state": {
+          "behind": "mdi:rewind",
+          "slightly_behind": "mdi:step-backward",
+          "ahead": "mdi:fast-forward"
+        }
+      },
+      "difference": { "default": "mdi:plus-minus-variant" },
+      "difference_hours": { "default": "mdi:clock-outline" },
+      "plan_day": { "default": "mdi:calendar-today" },
+      "plan_completion": { "default": "mdi:percent-outline" },
+      "plan_outlook": { "default": "mdi:telescope" },
+      "last_ride": { "default": "mdi:bike" },
+      "last_ride_load": { "default": "mdi:weight" },
+      "last_ride_time": { "default": "mdi:clock-end" },
+      "last_breakthrough": { "default": "mdi:trophy-outline" }
+    }
+  },
+  "services": {
+    "refresh_data": { "service": "mdi:refresh" }
+  }
+}
