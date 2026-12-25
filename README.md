@@ -24,10 +24,10 @@ Needs Home Assistant 2026.2 or newer.
 
 [![Open in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=salihinsaealal&repository=xert-homeassistant&category=integration)
 
-1. Open the link above, or in HACS choose the three dots, **Custom repositories**, and add `https://github.com/salihinsaealal/xert-homeassistant` as an **Integration**.
-2. Choose **Download**, then restart Home Assistant.
+1. Open the link above. It leads to the Marketplace, or to HACS on older Home Assistant.
+2. Install it from there, then restart Home Assistant.
 
-Without HACS: copy `custom_components/xert` into your `config/custom_components` folder and restart.
+By hand: copy `custom_components/xert` into your `config/custom_components` folder and restart.
 
 Coming from version 2? Read the [upgrade guide](UPGRADE_GUIDE.md).
 
