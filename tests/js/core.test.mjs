@@ -57,8 +57,8 @@ test("paceText: the pacer", () => {
 test("paceText: a plan", () => {
   const plan = { kind: "plan", state: "slightly_behind", completion: 0.74, day: 21, total_days: 240, outlook: "on_track" };
   assert.equal(paceText(plan).title, "Slightly behind");
-  assert.equal(paceText(plan).line, "74% of your plan done, day 21 of 240. Xert's outlook: on track");
-  assert.equal(paceText({ ...plan, outlook: null }).line, "74% of your plan done, day 21 of 240");
+  assert.equal(paceText(plan).line, "74% of the planned load done so far, day 21 of 240. Xert's outlook: on track");
+  assert.equal(paceText({ ...plan, outlook: null }).line, "74% of the planned load done so far, day 21 of 240");
   assert.equal(paceText({ ...plan, state: "no_data", completion: null }).line, "Day 21 of 240. Xert's outlook: on track");
 });
 

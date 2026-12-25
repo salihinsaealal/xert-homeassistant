@@ -1,11 +1,5 @@
 {
-  "name": "Xert Online",
-  "render_readme": true,
-  "domains": ["sensor"],
-  "homeassistant": "2023.8.0",
-  "iot_class": "Cloud Polling",
-  "version": "1.0.5",
-  "filename": "custom_components/xert/manifest.json",
-  "icon": "icon.png",
-  "logo": "logo.png"
-} 
+  "name": "Pace Rider (works with Xert)",
+  "homeassistant": "2026.2.0",
+  "render_readme": true
+}

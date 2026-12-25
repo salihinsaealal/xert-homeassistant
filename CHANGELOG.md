@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-25
+
+**Breaking:** version 2 no longer works, because Xert closed the shared sign-in it used. After updating, Home Assistant asks you to sign in again. Sensors and attributes have changed. See the [upgrade guide](UPGRADE_GUIDE.md).
+
+The integration is now called **Pace Rider (works with Xert)**. It needs Home Assistant 2026.2 or newer.
+
+### Added
+
+- Sign in with your own Xert app for everything, or with your key and secret for the basics without a subscription.
+- Six animated cards that come with the integration: pace, today, fitness, graphs, week, and all in one.
+- Behind or ahead of your training pace, also on a Forecast AI plan.
+- Up to 400 days of fitness and load history in Home Assistant's long-term statistics.
+- Separate devices for fitness, today, pace and rides, and a sensor with a unit for every figure.
+- More than one Xert account.
+- A dashboard with Home Assistant's own cards only.
+- Notices that say what is wrong when Xert refuses something.
+
+### Changed
+
+- `fitness_status`, `recent_activity` and `wotd` have new names and keep their history.
+
+### Removed
+
+- The sensors `training_progress`, `workout_manager` and `token_status`.
+- The action `xert.download_workout`, which never saved the file.
+- The Bubble Card example dashboard.
+
+### Fixed
+
+- The `403 Forbidden` error at every restart.
+
+---
+
 ## [2.0.2] - 2024-11-12
 
 ### 🐛 Bug Fixes

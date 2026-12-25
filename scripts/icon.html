@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- The icon, drawn from the cards' own rider. Serve the repo as for preview.html and take a picture of 256 x 256. -->
+<meta charset="utf-8">
+<style>html, body { margin: 0; background: transparent; } svg { display: block; width: 256px; height: 256px; }</style>
+<svg></svg>
+<script type="module">
+const { Road, PALETTE } = await import("../custom_components/xert/frontend/xert-art.js");
+const svg = document.querySelector("svg"), road = new Road(svg);
+road.you = 0.7;
+road.update({ position: 0, state: "on_pace", dark: true });
+road.still();
+const you = svg.querySelector(".you"), b = you.getBBox(), m = you.getCTM();
+window.info = [you.getAttribute("transform"), b.x, b.y, b.width, b.height].join(" ");
+const metal = svg.querySelector("defs").outerHTML;
+const size = Math.max(b.width, b.height) * 1.3, x = b.x + b.width / 2 - size / 2, y = b.y + b.height / 2 - size / 2 - size * 0.02;
+you.removeAttribute("transform");
+const lane = b.y + b.height + 1;
+svg.setAttribute("viewBox", `${x} ${y} ${size} ${size}`);
+svg.innerHTML = `${metal}<clipPath id="tile"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${size * 0.22}"/></clipPath>
+  <g clip-path="url(#tile)"><rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#1b1e23"/>
+  <rect x="${x}" y="${lane}" width="${size}" height="${size}" fill="${PALETTE.dark.track}"/>${you.outerHTML}</g>`;
+</script>

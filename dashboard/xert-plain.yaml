@@ -1,0 +1,201 @@
+# Pace Rider with Home Assistant's own cards only.
+#
+# Five separate blocks. Paste one into a dashboard's "Manual" card (without the "- " in front,
+# and with every line moved two spaces to the left), or paste all of them under "cards:" in the
+# YAML of a view. A block hides itself when your account has no data for it.
+#
+# This works as it is for your first account. For a second account, replace "xert_" with its own
+# prefix everywhere, such as "xert_ali_". You can see the prefix in any of its entity IDs.
+
+# ---------- Behind or ahead (needs your own Xert app) ----------
+- type: vertical-stack
+  visibility:
+    - condition: state
+      entity: sensor.xert_pace_state
+      state_not: unavailable
+  cards:
+    - type: heading
+      heading: Behind or ahead
+      icon: mdi:road-variant
+    - type: tile
+      entity: sensor.xert_pace_state
+      name: Against your pace
+    # Without a Forecast AI plan
+    - type: gauge
+      entity: sensor.xert_pace_difference_hours
+      name: Hours of riding behind or ahead
+      min: -10
+      max: 10
+      needle: true
+      visibility:
+        - condition: state
+          entity: sensor.xert_pace_difference_hours
+          state_not: unavailable
+    # With a Forecast AI plan
+    - type: gauge
+      entity: sensor.xert_pace_plan_completion
+      name: Planned load done so far
+      min: 0
+      max: 150
+      needle: true
+      visibility:
+        - condition: state
+          entity: sensor.xert_pace_plan_completion
+          state_not: unavailable
+    - type: tile
+      entity: sensor.xert_pace_plan_outlook
+      name: Xert's outlook
+      visibility:
+        - condition: state
+          entity: sensor.xert_pace_plan_outlook
+          state_not: unavailable
+
+# ---------- Today ----------
+- type: vertical-stack
+  visibility:
+    - condition: state
+      entity: sensor.xert_today_target
+      state_not: unavailable
+  cards:
+    - type: heading
+      heading: Today's load
+      icon: mdi:bike-fast
+    - type: horizontal-stack
+      cards:
+        - type: tile
+          entity: sensor.xert_today_target
+          name: Target
+          vertical: true
+        - type: tile
+          entity: sensor.xert_today_done
+          name: Done
+          vertical: true
+        - type: tile
+          entity: sensor.xert_today_left
+          name: Left
+          vertical: true
+    - type: entities
+      entities:
+        - entity: sensor.xert_today_target_low
+          name: Low, target
+        - entity: sensor.xert_today_done_low
+          name: Low, done
+        - entity: sensor.xert_today_target_high
+          name: High, target
+        - entity: sensor.xert_today_done_high
+          name: High, done
+        - entity: sensor.xert_today_target_peak
+          name: Peak, target
+        - entity: sensor.xert_today_done_peak
+          name: Peak, done
+    - type: tile
+      entity: sensor.xert_today_workout_of_the_day
+      name: Workout of the day
+
+# ---------- Fitness ----------
+- type: vertical-stack
+  visibility:
+    - condition: state
+      entity: sensor.xert_fitness_threshold_power
+      state_not: unavailable
+  cards:
+    - type: heading
+      heading: Fitness
+      icon: mdi:heart-pulse
+    - type: tile
+      entity: sensor.xert_fitness_status
+      name: Xert's status
+    - type: horizontal-stack
+      cards:
+        - type: tile
+          entity: sensor.xert_fitness_threshold_power
+          name: Threshold
+          vertical: true
+        - type: tile
+          entity: sensor.xert_fitness_high_intensity_energy
+          name: High intensity
+          vertical: true
+        - type: tile
+          entity: sensor.xert_fitness_peak_power
+          name: Peak power
+          vertical: true
+    - type: tile
+      entity: sensor.xert_fitness_recovery_time
+      name: Recovered in
+      visibility:
+        - condition: state
+          entity: sensor.xert_fitness_recovery_time
+          state_not: unavailable
+
+# ---------- Graphs (full access shows the past from the first day) ----------
+- type: vertical-stack
+  visibility:
+    - condition: state
+      entity: sensor.xert_fitness_training_load
+      state_not: unavailable
+  cards:
+    - type: heading
+      heading: Progress
+      icon: mdi:chart-line
+    - type: statistics-graph
+      title: Threshold power
+      entities:
+        - entity: xert:xert_threshold_power
+          name: Threshold power
+      days_to_show: 90
+      period: day
+      stat_types:
+        - mean
+    - type: statistics-graph
+      title: Training and recovery load
+      entities:
+        - entity: xert:xert_training_load
+          name: Training load
+        - entity: xert:xert_recovery_load
+          name: Recovery load
+      days_to_show: 90
+      period: day
+      stat_types:
+        - mean
+    - type: statistics-graph
+      title: Form
+      entities:
+        - entity: xert:xert_form
+          name: Form
+      days_to_show: 90
+      period: day
+      stat_types:
+        - mean
+      visibility:
+        - condition: state
+          entity: sensor.xert_fitness_recovery_load
+          state_not: unavailable
+
+# ---------- This week (needs your own Xert app) ----------
+- type: vertical-stack
+  visibility:
+    - condition: state
+      entity: sensor.xert_today_week_done
+      state_not: unavailable
+  cards:
+    - type: heading
+      heading: This week, from Monday
+      icon: mdi:calendar-week
+    - type: horizontal-stack
+      cards:
+        - type: tile
+          entity: sensor.xert_today_week_done
+          name: Done
+        - type: tile
+          entity: sensor.xert_today_week_planned
+          name: Planned
+    - type: statistics-graph
+      title: Load done each day
+      chart_type: bar
+      entities:
+        - entity: xert:xert_load_done
+          name: Load done
+      days_to_show: 7
+      period: day
+      stat_types:
+        - mean

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- Every card in every state, with made-up numbers. From the repo root:
        python3 -m http.server 8765
-     then open http://localhost:8765/scripts/preview.html (add ?light for the light theme). -->
+     then open http://localhost:8765/scripts/preview.html (add ?light for the light theme,
+     &only=Ahead,Week for some of them, and &bare for a picture without titles). -->
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,6 +12,10 @@
     --back: #111418; --ha-card-background: #1b1e23; --primary-text-color: #e8eaed; --secondary-text-color: #a4abb5; --divider-color: #343941; }
   body.light { --back: #eef0f3; --ha-card-background: #fff; --primary-text-color: #1c1f24; --secondary-text-color: #5a626e; --divider-color: #dfe3e8; }
   main { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+  .bare main { display: block; columns: 3; column-gap: 16px; }
+  .bare main > div { break-inside: avoid; margin-bottom: 16px; }
+  .bare main > div:nth-child(3), .bare main > div:nth-child(5) { break-before: column; }
+  .bare h1 { display: none; }
   h1 { font-size: 13px; font-weight: 400; margin: 0 0 6px; color: var(--secondary-text-color); }
 </style>
 <main></main>
@@ -46,7 +51,7 @@ const base = {
   fitness: { status: "Fresh", stars: 3.4, level: "Competitive", threshold: 268, high_intensity: 22.4, peak_power: 1043,
     training: load(80, 5, 1), recovery: load(60, 4, 1), recovery_hours: 14 },
   pace: { kind: "pacer", state: "behind", position: -0.62, xss: -218, hours: -3.9 },
-  today: { target: load(80, 9, 3), done: load(50, 4, 0), left: load(30, 5, 3), reason: "You are fresh and a little behind.",
+  today: { target: load(80, 9, 3), done: load(50, 4, 0), left: load(30, 5, 3), reason: "You are fresh, so a harder ride fits today.",
     workout: { name: "Steady tempo", description: "Two long blocks at an even effort, with an easy ride between them." },
     suggestions: [workout("Steady tempo", 3600, 51, "Moderate"), workout("Short climbs", 4500, 69, "Difficult"), workout("Easy spin", 2700, 28, "Easy")] },
   week: [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map((n) => {
@@ -58,7 +63,7 @@ const base = {
 const full = { prefix: "xert", name: "Sample Rider", access: "full", entities: {}, updated: {} };
 const basic = { ...full, access: "basic" };
 const pace = (more) => ({ ...base, pace: { ...base.pace, ...more } });
-const plan = { kind: "plan", state: "ahead", position: 0.4, completion: 0.29, day: 23, total_days: 84, outlook: "on_track", xss: null, hours: null };
+const plan = { kind: "plan", state: "ahead", position: 0.4, completion: 1.14, day: 23, total_days: 84, outlook: "on_track", xss: null, hours: null };
 const today = (more) => ({ ...base, today: { ...base.today, workout: null, suggestions: [], reason: null, ...more } });
 const basicData = { ...base, pace: null, week: null, history: history.slice(-60, -28).map(({ recovery_load, form, ...p }) => p) };
 const old = { ...base, updated: Object.fromEntries(Object.keys(base.updated).map((k) => [k, new Date(now - 10 * 36e5).toISOString()])) };
@@ -83,9 +88,10 @@ const SHOWN = [
   ["Graphs, first day", "xert-graph-card", { ...base, history: history.slice(-29, -28) }],
   ["Pace card on basic access, in the editor", "xert-pace-card", basicData, basic, true],
 ];
-const only = new URLSearchParams(location.search).get("only");
+const query = new URLSearchParams(location.search), only = query.get("only")?.split(",");
+document.body.classList.toggle("bare", query.has("bare"));
 for (const [title, type, details, account = full, preview = false] of SHOWN) {
-  if (only && !title.startsWith(only)) continue;
+  if (only && !only.includes(title)) continue;
   const place = document.createElement("div"), card = document.createElement(type);
   place.innerHTML = `<h1>${title}</h1>`;
   card.feed = new Feed();

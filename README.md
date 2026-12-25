@@ -1,148 +1,135 @@
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
-[![Open in HACS](https://img.shields.io/badge/-Add%20with%20HACS-41BDF5?logo=home-assistant&logoColor=white&style=flat-square)](https://my.home-assistant.io/redirect/hacs_repository/?owner=salihinsaealal&repository=xert-homeassistant&category=integration)
-[![Open in Home Assistant](https://img.shields.io/badge/-Open%20in%20Home%20Assistant-41BDF5?logo=home-assistant&logoColor=white&style=flat-square)](https://my.home-assistant.io/redirect/integration/?domain=xert)
-[![GitHub Repo](https://img.shields.io/badge/-GitHub-181717?logo=github&logoColor=white&style=flat-square)](https://github.com/salihinsaealal/xert-homeassistant)
-[![Buy Me a Coffee](https://img.shields.io/badge/-Buy%20me%20a%20coffee-FFDD00?logo=buy-me-a-coffee&logoColor=black&style=flat-square)](https://coff.ee/salihin)
+<p align="center"><img src="custom_components/xert/brand/icon.png" width="96" alt="Pace Rider icon: a small green road cyclist"></p>
 
-Integrate your [Xert Online](https://www.xertonline.com/) fitness and training data directly into [Home Assistant](https://www.home-assistant.io/).
+# Pace Rider (works with Xert)
 
-## Features
-- OAuth2 authentication with Xert Online
-- **🎉 NEW: Seamless re-authentication** - No need to delete/re-add integration when tokens expire!
-- 6 sensor entities:
-  - Fitness Status
-  - Training Progress
-  - Workout Manager
-  - Recent Activity
-  - Token Status
-  - Workout of the Day (WOTD)
-- **🎉 NEW: Services** for manual data refresh and workout downloads
-- **🎉 NEW: Diagnostics platform** for easy troubleshooting
-- Automatic token refresh with persistence
-- Proactive token refresh (1 hour before expiry)
-- Data updates every 15 minutes
-- Beautiful dashboard-ready entities with Bubble Card support
+Your training load, fitness and pace in Home Assistant, from your own [Xert](https://www.xertonline.com/) account.
 
-## Dashboard Example
-<center><img src="dashboard_example_v2.png" alt="Dashboard Example" width="50%"></center>
-- Difficulties in this image is converted into diamond level indicator using helper in HomeAssistant.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cards-dark.png">
+  <img src="docs/images/cards-light.png" alt="The cards with sample data: a rider ahead of the pace rider, today's load as three buckets, fitness, the week and graphs">
+</picture>
 
-## Installation
+*Sample data. On your dashboard, the riders pedal and the water moves.*
 
-### Prerequisites
-1. Install [Bubble Card](https://github.com/Clooos/Bubble-Card) from HACS Frontend if you want to use the example dashboard
+- **Behind or ahead:** you on the road against the pace rider, and by how many hours of riding.
+- **Today:** the low, high and peak load Xert suggests, what you've done, and a workout that fits.
+- **Fitness and graphs:** threshold, high intensity, peak power, load and form. With full access, up to 400 days are there from the first day.
+- **Read-only:** it never changes anything in Xert.
 
-### HACS (Recommended)
-1. Open HACS in your Home Assistant instance
-2. Go to the three dots menu (⋮) in the top right corner
-3. Select "Custom repositories"
-4. Add this repository URL: `https://github.com/salihinsaealal/xert-homeassistant`
-5. Select category: "Integration"
-6. Click "Add"
-7. Search for "Xert Online" in HACS > Integrations
-8. Click "Download"
-9. Restart Home Assistant
+Not made or endorsed by Xert. All training figures come from Xert.
 
-### Manual
-1. Copy the `xert` folder to your `config/custom_components/` directory
-2. Restart Home Assistant
+## Install
 
-## Configuration
-1. Go to **Settings > Devices & Services** in Home Assistant.
-2. Click **Add Integration** and search for **Xert Online**.
-3. Enter your Xert Online username and password.
-4. Complete the setup.
+Needs Home Assistant 2026.2 or newer.
 
-## Entities and Attributes
-| Entity | State | Key Attributes |
-|--------|-------|---------------|
-| `sensor.[username]_fitness_status` | Training Status | *(none)* |
-| `sensor.[username]_training_progress` | 0 | `weight`, `signature_ftp`, `signature_ltp`, `signature_hie`, `signature_pp`, `tl_low`, `tl_high`, `tl_peak`, `tl_total`, `target_xss_low`, `target_xss_high`, `target_xss_peak`, `target_xss_total`, `source`, `success` |
-| `sensor.[username]_wotd` | Workout Name | `type`, `description`, `workout_id`, `url`, `difficulty` |
-| `sensor.[username]_workout_manager` | Number of Workouts | `total_workouts`, `last_modified`, `sample_workouts` |
-| `sensor.[username]_recent_activity` | Activity Name | `activity_date`, `activity_timezone`, `activity_timestamp`, `activity_type`, `description`, `path` |
-| `sensor.[username]_token_status` | Token Validity | `token_expiry`, `refresh_token_available`, `last_successful_call` |
+[![Open in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=salihinsaealal&repository=xert-homeassistant&category=integration)
 
-## Example Dashboard YAML
+1. Open the link above, or in HACS choose the three dots, **Custom repositories**, and add `https://github.com/salihinsaealal/xert-homeassistant` as an **Integration**.
+2. Choose **Download**, then restart Home Assistant.
 
-The example dashboard YAML has been moved to a separate file for better readability and maintenance. You can find it here:
+Without HACS: copy `custom_components/xert` into your `config/custom_components` folder and restart.
 
-[`dashboard_example.yaml`](dashboard_example.yaml)
+Coming from version 2? Read the [upgrade guide](UPGRADE_GUIDE.md).
 
-> This example uses the Bubble Card custom component for a beautiful, modern UI. Replace `[username]` with your Xert username.
+## Connect your Xert account
 
-## Services
+Go to **Settings**, **Devices & services**, **Add integration**, and search for **Pace Rider**. Then choose how to sign in. You can switch later without losing history: open the integration's three dots and choose **Reconfigure**.
 
-### xert.refresh_data
-Manually refresh all Xert data immediately.
+| | Your own Xert app | Your Xert key and secret |
+|---|---|---|
+| Needs a Xert subscription or trial | Yes | No |
+| Fitness, today's target, workout of the day, rides | Yes | Yes |
+| Behind or ahead, the week, recovery, stars, suggestions | Yes | No |
+| Graphs | Up to 400 days of history at once | Start empty and grow by one reading a day |
 
-```yaml
-service: xert.refresh_data
-```
+### Your own Xert app
 
-Or refresh a specific integration:
-```yaml
-service: xert.refresh_data
-data:
-  entry_id: "your_entry_id_here"
-```
+1. Choose **Your own Xert app**. The form shows an address, normally `https://my.home-assistant.io/redirect/oauth`. Copy it.
+2. Open [My App on Xert](https://www.xertonline.com/integrations/myapp), and add that address under **Redirect**.
+3. Copy your **Client ID** from the same page. It starts with `xa_`.
+4. Paste it in Home Assistant, continue, and approve access on Xert's page.
 
-### xert.download_workout
-Download a workout file in ZWO or ERG format.
+### Your Xert key and secret
 
-```yaml
-service: xert.download_workout
-data:
-  workout_id: "vovdxww5i7fzqbun"
-  format: "zwo"  # or "erg"
-```
+1. Open [My App on Xert](https://www.xertonline.com/integrations/myapp), and copy your **Client Key** (`xk_`) and **Client Secret** (`xs_`).
+2. In Home Assistant, choose **Your Xert key and secret**, and paste both with a name for the account.
 
-## Troubleshooting
+You can add more accounts the same way, for example one for each rider at home.
 
-### Re-authentication
-If your tokens expire, Home Assistant will automatically prompt you to re-authenticate:
-1. Go to **Settings → Devices & Services**
-2. Look for the Xert integration with a "Configure" button
-3. Click **Configure** and enter your password
-4. Done! No need to delete and re-add the integration
+## Cards
 
-### Token Issues
-- Check `sensor.[username]_token_status` for current token state
-- Token automatically refreshes 1 hour before expiry
-- If you see "Token refresh failed: 400", the reauth flow will trigger automatically
+The cards come with the integration, with nothing else to install. Edit a dashboard, choose **Add card** and search for **Xert**. If they don't show up right after installing, reload the page.
 
-### Debug Logging
-Enable debug logging in `configuration.yaml`:
-```yaml
-logger:
-  default: warning
-  logs:
-    custom_components.xert: debug
-```
+| Card | Shows |
+|---|---|
+| `custom:xert-pace-card` | You against the pace rider |
+| `custom:xert-today-card` | Three buckets for low, high and peak load, what is left, and what to ride |
+| `custom:xert-fitness-card` | Threshold, high intensity, peak power, Xert's status, stars and recovery time |
+| `custom:xert-graph-card` | Fitness, load and form, over 30 days, 90 days or a year |
+| `custom:xert-week-card` | Seven days, done against planned |
+| `custom:xert-card` | All of these in one |
 
-### Diagnostics
-Download diagnostics for troubleshooting:
-1. Go to **Settings → Devices & Services**
-2. Click on the Xert integration
-3. Click the three dots menu (⋮)
-4. Select **Download diagnostics**
+Every setting is in the card's editor:
 
-### Support
-- For integration issues, open an issue on [GitHub](https://github.com/salihinsaealal/xert-homeassistant/issues)
-- For Xert account issues, contact [Xert support](mailto:support@xertonline.com)
+| Setting | Values | On |
+|---|---|---|
+| `account` | The account's prefix, such as `xert`. Only needed with more than one account | All cards |
+| `motion` | `always` (default), `open` (a few seconds when opened) or `off` | Pace, today, all in one |
+| `range` | `30`, `90` (default) or `365` days | Graph, all in one |
+
+Motion stops by itself when a card is off screen, and when your device asks for less motion.
+
+A card your account has no data for hides itself. Figures more than two hours old are shown faded, with the time they were last updated.
+
+For a complete view to paste, see [dashboard/xert-cards.yaml](dashboard/xert-cards.yaml).
+
+### What the rider's colour means
+
+| | Colour | Pedalling |
+|---|---|---|
+| Behind | Red | 50 rpm |
+| On pace or slightly behind | Green | 90 rpm |
+| Ahead | Gold | 110 rpm |
+
+Normally this is Xert's own reading of your training pace. On a **Forecast AI** plan, Xert only says behind, slightly behind or on pace. There, this integration calls it **ahead** when you have done more than 110% of the load planned so far. That rule is ours, not Xert's.
+
+## Without our cards
+
+[dashboard/xert-plain.yaml](dashboard/xert-plain.yaml) has the same five sections with Home Assistant's own cards only. Paste the parts you want. They hide themselves when your account has no data for them.
+
+They can't show everything our cards do: the planned load for each day, other suggested workouts, and the planned part of the graphs are missing, and the week always starts on Monday.
+
+## Devices and sensors
+
+Each account gets a few devices, so the sensors stay easy to find. Your first account's entities start with `sensor.xert_`, later ones with `sensor.xert_<name>_`.
+
+| Device | Sensors |
+|---|---|
+| **Xert** | Access, last update, sign-in expires (off by default), and a refresh button |
+| **Xert Fitness** | Status, stars, level, threshold power, lower threshold power, high intensity energy, peak power, weight, training load, recovery load, form (off by default), recovery time |
+| **Xert Today** | Target, done and left. Target and done for low, high and peak. This week done and planned, workout of the day, reason |
+| **Xert Pace** | State, and the difference in XSS and in hours. On a Forecast AI plan: state, plan day, completion and outlook |
+| **Xert Rides** | Last ride with its load and time, last breakthrough |
+
+History is also in Home Assistant's long-term statistics, under names such as `xert:xert_threshold_power` and `xert:xert_load_done`. You can use those in any statistics graph.
+
+Data is read every 15 to 30 minutes, and history every 6 hours and after a ride. The action `xert.refresh_data` and the refresh button read everything at once.
 
 ## Privacy
-- OAuth tokens are stored locally and refreshed automatically
-- No training data is stored beyond current values
 
-## Version History
-- **2.0.0** - 🎉 Major update: Seamless re-authentication, token persistence, services, diagnostics, enhanced error handling
-- **1.0.5** - Fixed HACS icon display issues, updated icon and logo files
-- **1.0.2** - Add recommended workout and details to workout_manager sensor; entity IDs now use username prefix
-- **1.0.1** - Bugfixes, entity_id prefix, improved docs, and dashboard example
-- **1.0.0** - Initial release with basic sensor entities
+- Your data goes from Xert to your Home Assistant, and nowhere else.
+- With your own app, access is read-only and you can withdraw it on Xert. Home Assistant stores the sign-in, never your password.
+- With a key and secret, both are stored in your Home Assistant, including its backups.
+- Everyone who can sign in to your Home Assistant can see the figures.
+- Removing the account also removes its stored history. Xert allows its data to be kept for 30 days without a working sign-in, so after that the history is removed too. You get a notice a week before.
 
-See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
+## When something is wrong
 
-## License
-MIT 
+- **It asks to sign in again:** Xert no longer accepts the sign-in. Follow the notice. Your entities and history are kept.
+- **"Subscription has ended":** renew on Xert, or follow the notice to go on with your key and secret.
+- **A ride is missing:** press **Refresh**. Rides without power have no load.
+- **Something else:** open the integration's three dots, choose **Download diagnostics**, and add the file to an [issue](https://github.com/salihinsaealal/xert-homeassistant/issues). It holds no sign-in details.
+
+## Support and license
+
+[Buy me a coffee](https://coff.ee/salihin) if this helps your training. MIT license, see [LICENSE](LICENSE).

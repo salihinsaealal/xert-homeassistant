@@ -47,7 +47,7 @@ function pacerLine({ state, xss, hours }) {
 
 function planLine({ completion, day, total_days: total, outlook }) {
   const parts = [
-    known(completion) && `${Math.round(completion * 100)}% of your plan done`,
+    known(completion) && `${Math.round(completion * 100)}% of the planned load done so far`,
     known(day) && known(total) && `day ${day} of ${total}`,
   ].filter(Boolean).join(", ");
   const start = parts && parts[0].toUpperCase() + parts.slice(1);
