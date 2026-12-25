@@ -182,6 +182,25 @@ async def test_long_reason_cut(hass, aioclient_mock):
     assert state.attributes["full_text"] == "x" * 300
 
 
+@pytest.mark.parametrize(
+    ("level", "expected"),
+    [
+        ("Untrained", "untrained"),
+        ("Recreational", "recreational"),
+        ("Trained", "trained"),
+        ("Competitive", "competitive"),
+        ("Elite", "elite"),
+        ("Pro Level", "pro_level"),
+        ("Pro-Level", "pro_level"),
+    ],
+)
+async def test_every_level(hass, aioclient_mock, level, expected):
+    """Xert's whole scale, from 0 to 5 stars."""
+    mock_xert(aioclient_mock, training__status=fixture("status") | {"level": level})
+    await set_up(hass, full_entry())
+    assert value(hass, "sensor.xert_fitness_level") == expected
+
+
 async def test_new_wording_from_xert_is_unknown(hass, aioclient_mock):
     """A status we don't know must not break the other sensors."""
     mock_xert(aioclient_mock, training__status=fixture("status") | {"freshness": "Sparkling"})

@@ -24,7 +24,7 @@ PARALLEL_UPDATES = 0
 XSS = "XSS"
 MAX_STATE = 255
 STATUSES = ["very_fresh", "fresh", "tired", "very_tired", "detraining"]
-LEVELS = ["recreational", "trained", "competitive", "elite", "pro_level"]
+LEVELS = ["untrained", "recreational", "trained", "competitive", "elite", "pro_level"]
 PACE_STATES = ["behind", "slightly_behind", "on_pace", "ahead", "no_data"]
 OUTLOOKS = ["on_track", "at_risk"]
 
@@ -249,7 +249,7 @@ class XertSensor(XertEntity, SensorEntity):
         if value is None:
             return None
         if description.options is not None:
-            option = str(value).lower().replace(" ", "_")
+            option = str(value).lower().replace(" ", "_").replace("-", "_")
             return option if option in description.options else None
         if description.digits is not None:
             # Rounding to 0 digits gives a whole number, others keep their decimal.

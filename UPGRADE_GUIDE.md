@@ -5,7 +5,7 @@ Version 2 stopped working because Xert closed the shared sign-in it used. Versio
 ## What to do
 
 1. Check that you have Home Assistant 2026.2 or newer.
-2. Update in HACS and restart Home Assistant.
+2. Update in the Marketplace, or in HACS on older Home Assistant, and restart Home Assistant.
 3. Home Assistant asks you to sign in to Xert again. Follow the notice. The [README](README.md#connect-your-xert-account) describes both ways to sign in. Your old password isn't used any more.
 4. Replace the old dashboard with [the new cards](README.md#cards), or with [the plain version](dashboard/xert-plain.yaml).
 5. Update automations that use an old sensor or attribute, with the tables below.
