@@ -105,7 +105,7 @@ Each account gets a few devices, so the sensors stay easy to find. Your first ac
 
 | Device | Sensors |
 |---|---|
-| **Xert** | Access, last update, sign-in expires (off by default), and a refresh button |
+| **Xert** | Access, last update, and a refresh button. With a key and secret also sign-in expires (off by default) |
 | **Xert Fitness** | Status, stars, level, threshold power, lower threshold power, high intensity energy, peak power, weight, training load, recovery load, form (off by default), recovery time |
 | **Xert Today** | Target, done and left. Target and done for low, high and peak. This week done and planned, workout of the day, reason |
 | **Xert Pace** | State, and the difference in XSS and in hours. On a Forecast AI plan: state, plan day, completion and outlook |

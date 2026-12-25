@@ -177,7 +177,12 @@ async def async_setup_entry(
     """Add what the account can fill."""
     hub = entry.runtime_data
     can_fill = [d for d in SENSORS if d.basic or hub.access != ACCESS_BASIC]
-    async_add_entities(XertAccountSensor(hub, description) for description in ACCOUNT_SENSORS)
+    async_add_entities(
+        XertAccountSensor(hub, description)
+        for description in ACCOUNT_SENSORS
+        # Full access renews itself every hour, so its expiry says nothing.
+        if description.key != "sign_in_expires" or hub.access == ACCESS_BASIC
+    )
     async_add_entities(XertSensor(hub, description) for description in can_fill if not description.pace)
 
     if not (pace := hub.groups.get("pace")):

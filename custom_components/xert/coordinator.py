@@ -24,6 +24,7 @@ from .models import (
     Point,
     Today,
     parse_basic,
+    parse_basic_loads,
     parse_fitness,
     parse_history,
     parse_load_done,
@@ -33,7 +34,7 @@ from .models import (
     parse_today,
     parse_week,
 )
-from .repairs import async_sync_issues
+from .repairs import async_sync_issues, async_sync_removal_notice
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -90,6 +91,7 @@ class GroupCoordinator[T](DataUpdateCoordinator[T]):
         self.last_error = None
         async_sync_issues(self._hub)
         await self._hub.store.async_set_sign_in_valid(True)
+        async_sync_removal_notice(self.hass, self.config_entry, None)
         return data
 
     async def _failed(self, err: XertError) -> T:
@@ -123,6 +125,7 @@ class XertHub:
         self._basic_recorded: tuple[Any, ...] | None = None
         self._client = client
         self._program: Mapping[str, Any] = {}
+        self._sport: str | None = None
         self._newest_ride: str | None = None
         self._basic_lock = asyncio.Lock()
         self._basic_at: float | None = None
@@ -184,6 +187,7 @@ class XertHub:
 
     async def _fitness(self) -> Fitness:
         user, status = await asyncio.gather(self._client.get("user"), self._client.get("training/status"))
+        self._sport = str(user.get("sport") or "") or None
         return parse_fitness(user, status)
 
     async def _today(self) -> Today:
@@ -210,7 +214,8 @@ class XertHub:
 
     async def _rides(self) -> tuple[Any, ...]:
         rides = parse_rides(
-            await self._client.get("activity", **_period(self._date(), RIDE_DAYS, 1), include_details=1)
+            await self._client.get("activity", **_period(self._date(), RIDE_DAYS, 1), include_details=1),
+            self._sport,
         )
         newest = rides[0].path if rides else None
         if self.groups["rides"].last_success and newest != self._newest_ride:
@@ -263,19 +268,19 @@ class XertHub:
         if isinstance(result, XertError):
             raise result
         assert result
-        fitness, today, ride = parse_basic(*result, self._date(), dt_util.get_default_time_zone())
-        await self._record_basic(fitness, today)
+        fitness, today, ride = parse_basic(*result, day := self._date(), zone := dt_util.get_default_time_zone())
+        loads = parse_basic_loads(*result, day - timedelta(days=RIDE_DAYS), day, zone)
+        await self._record_basic(day, fitness, loads)
         return fitness, today, ride
 
-    async def _record_basic(self, fitness: Fitness, today: Today) -> None:
-        """Keep a reading for each day, taken again when a ride was added."""
-        assert today.day
-        reading = (today.day, today.done.total)
+    async def _record_basic(self, today: date, fitness: Fitness, loads: dict[date, float]) -> None:
+        """Keep a reading for each day, taken again when a ride was added or removed."""
+        reading = (today, loads)
         if reading == self._basic_recorded:
             return
         self._basic_recorded = reading
-        changed = await self.store.async_merge([fitness_point(today.day, fitness)], today.day)
-        changed |= await self.store.async_merge_load_done({today.day: today.done.total or 0})
+        changed = await self.store.async_merge([fitness_point(today, fitness)], today)
+        changed |= await self.store.async_merge_load_done(loads)
         self._import(changed)
 
     async def _basic_request(self) -> tuple[dict[str, Any], dict[str, Any]]:

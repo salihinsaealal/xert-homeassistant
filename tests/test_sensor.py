@@ -82,7 +82,9 @@ async def test_off_by_default(hass, aioclient_mock):
     await set_up(hass, entry)
     registry = er.async_get(hass)
     off = {e for e in ids(hass, entry) if registry.async_get(e).disabled_by}
-    assert off == {"sensor.xert_fitness_form", "sensor.xert_sign_in_expires"}
+    assert off == {"sensor.xert_fitness_form"}
+    # Full access renews itself every hour, so there is no expiry worth showing.
+    assert registry.async_get("sensor.xert_sign_in_expires") is None
 
 
 async def test_every_sensor_has_a_name_and_an_icon(hass, aioclient_mock):

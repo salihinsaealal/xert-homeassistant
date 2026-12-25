@@ -170,7 +170,7 @@ async def test_basic_records_one_reading_a_day(recorder_mock, hass, aioclient_mo
     mock_xert(aioclient_mock)
     await set_up(hass, basic_entry(left=30 * 86400))
     assert await rows(hass, "threshold_power") == {date(2026, 12, 23): (268.4, 268.4, 268.4)}
-    assert await rows(hass, "load_done") == {date(2026, 12, 23): (54.0, 54.0, 54.0)}
+    assert (await rows(hass, "load_done"))[date(2026, 12, 23)] == (54.0, 54.0, 54.0)
     assert await rows(hass, "recovery_load") == {}
     info = fixture("training_info")
     info["signature"]["ftp"] = 270.0
@@ -182,13 +182,32 @@ async def test_basic_records_one_reading_a_day(recorder_mock, hass, aioclient_mo
     }
 
 
+async def test_basic_ride_uploaded_late_counts_on_its_own_day(recorder_mock, hass, aioclient_mock, freezer):
+    late = fixture("activity")
+    ride = late["activities"].pop()  # From the 21st.
+    mock_xert(aioclient_mock, activity=late)
+    await set_up(hass, basic_entry(left=30 * 86400))
+    assert set(await rows(hass, "load_done")) == {date(2026, 12, 23)}
+    late["activities"].append(ride)
+    mock_xert(aioclient_mock, activity=late)
+    await pass_time(hass, freezer, minutes=16)
+    assert await rows(hass, "load_done") == {
+        date(2026, 12, 21): (80.0, 80.0, 80.0),
+        date(2026, 12, 23): (54.0, 54.0, 54.0),
+    }
+    late["activities"].remove(ride)  # Deleted in Xert.
+    mock_xert(aioclient_mock, activity=late)
+    await pass_time(hass, freezer, minutes=16)
+    assert set(await rows(hass, "load_done")) == {date(2026, 12, 23)}
+
+
 async def test_basic_updates_the_day_after_a_ride(recorder_mock, hass, aioclient_mock, freezer):
     mock_xert(aioclient_mock, activity={"activities": []})
     await set_up(hass, basic_entry(left=30 * 86400))
     assert await rows(hass, "load_done") == {}
     mock_xert(aioclient_mock)
     await pass_time(hass, freezer, minutes=16)
-    assert await rows(hass, "load_done") == {date(2026, 12, 23): (54.0, 54.0, 54.0)}
+    assert (await rows(hass, "load_done"))[date(2026, 12, 23)] == (54.0, 54.0, 54.0)
 
 
 async def test_remove_entry_clears_everything(recorder_mock, hass, aioclient_mock, hass_storage):
@@ -253,3 +272,9 @@ async def test_check_runs_daily(recorder_mock, hass, aioclient_mock, freezer, ha
     await store.async_set_sign_in_valid(False)
     await pass_time(hass, freezer, days=24)
     assert "data_removed_soon" in notices(hass)
+
+    data = {**entry.data, "token": token(3) | {"expires_at": dt_util.utcnow().timestamp() + 3600}}
+    hass.config_entries.async_update_entry(entry, data=data)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert "data_removed_soon" not in notices(hass)  # At once, not at the next daily check.

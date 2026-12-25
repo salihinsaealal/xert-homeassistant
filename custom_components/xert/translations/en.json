@@ -54,6 +54,10 @@
           "client_id": "Client ID"
         }
       },
+      "try_again": {
+        "title": "Xert didn't answer",
+        "description": "You gave access, but Xert couldn't finish the sign-in. Wait a few minutes and submit to try again. Xert will ask for your approval once more."
+      },
       "basic": {
         "title": "Your Xert key and secret",
         "description": "Open [My App on Xert]({url}) and copy your Client Key and Client Secret. They are stored in this Home Assistant.",
@@ -85,7 +89,6 @@
       "already_configured": "This Xert account is already set up.",
       "wrong_account": "That is a different Xert account. Sign in with the one this was set up for, or add it as a new account.",
       "subscription_required": "Xert says this needs a subscription or trial. Use your key and secret instead.",
-      "cannot_connect": "Xert can't be reached right now. Try again in a few minutes.",
       "oauth_failed": "Xert didn't complete the sign-in: {reason}",
       "user_rejected_authorize": "Xert didn't give access: {error}",
       "authorize_url_timeout": "Creating the sign-in address took too long. Try again.",

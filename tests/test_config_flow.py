@@ -160,19 +160,24 @@ async def test_denied_consent_aborts(hass):
     assert result["reason"] == "user_rejected_authorize"
 
 
-@pytest.mark.parametrize(
-    ("status", "text", "reason"),
-    [
-        (400, '{"error": "invalid_grant"}', "oauth_failed"),
-        (500, "<html>", "cannot_connect"),
-        (200, '{"access_token": "ACCESS1"}', "cannot_connect"),
-    ],
-)
-async def test_failed_exchange_aborts_without_logging_tokens(hass, aioclient_mock, caplog, status, text, reason):
+async def test_refused_exchange_aborts(hass, aioclient_mock):
+    aioclient_mock.post(TOKEN_URL, status=400, text='{"error": "invalid_grant"}')
+    result = await full(hass)
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "oauth_failed")
+
+
+@pytest.mark.parametrize(("status", "text"), [(500, "<html>"), (200, '{"access_token": "ACCESS1"}')])
+async def test_xert_failing_after_approval_can_be_tried_again(hass, aioclient_mock, caplog, status, text):
     aioclient_mock.post(TOKEN_URL, status=status, text=text)
     result = await full(hass)
-    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, reason)
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "try_again")
     assert "ACCESS1" not in caplog.text
+
+    aioclient_mock.clear_requests()
+    mock_xert(aioclient_mock)
+    aioclient_mock.post(TOKEN_URL, json=token())
+    result = await approve(hass, await configure(hass, result, {}))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
 async def test_full_without_subscription_says_so(hass, aioclient_mock):

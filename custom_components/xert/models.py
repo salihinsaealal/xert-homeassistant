@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any, Literal
 
 STAT_KEYS = (
@@ -342,12 +342,22 @@ def parse_week(calendar: Mapping[str, Any]) -> tuple[Day, ...]:
     return tuple(days)
 
 
-def _visible_rides(reply: Mapping[str, Any]) -> list[tuple[Ride, Mapping[str, Any]]]:
-    """Rides, newest first, with Xert's summary of each."""
+RUNNING = ("run", "walk", "hik")
+CYCLING = ("cycl", "bik", "ride")
+
+
+def _is_other_sport(kind: str | None, sport: str | None) -> bool:
+    """Whether an activity is clearly not for this sport's target. Xert has cycling and running profiles."""
+    others = CYCLING if "run" in (sport or "").lower() else RUNNING
+    return any(word in (kind or "").lower() for word in others)
+
+
+def _visible_rides(reply: Mapping[str, Any], sport: str | None) -> list[tuple[Ride, Mapping[str, Any]]]:
+    """Rides, newest first, with Xert's summary of each. A run isn't a ride, unless running is the sport."""
     rides = []
     for item in _items(reply.get("activities")):
         summary = _map(item.get("summary"))
-        if summary.get("is_hidden") is True:
+        if summary.get("is_hidden") is True or _is_other_sport(_text(summary.get("activity_type")), sport):
             continue
         ride = Ride(
             name=_text(item.get("name")) or "Ride",
@@ -361,9 +371,9 @@ def _visible_rides(reply: Mapping[str, Any]) -> list[tuple[Ride, Mapping[str, An
     return sorted(rides, key=lambda pair: pair[0].start or oldest, reverse=True)
 
 
-def parse_rides(reply: Mapping[str, Any]) -> tuple[Ride, ...]:
+def parse_rides(reply: Mapping[str, Any], sport: str | None = None) -> tuple[Ride, ...]:
     """Read activity, asked for with details."""
-    return tuple(ride for ride, _ in _visible_rides(reply))
+    return tuple(ride for ride, _ in _visible_rides(reply, sport))
 
 
 def parse_history(reply: Mapping[str, Any], tz: tzinfo = UTC) -> tuple[Point, ...]:
@@ -395,29 +405,17 @@ def parse_history(reply: Mapping[str, Any], tz: tzinfo = UTC) -> tuple[Point, ..
 
 # Basic access
 
-RUNNING = ("run", "walk", "hik")
-CYCLING = ("cycl", "bik", "ride")
-
-
-def _is_other_sport(kind: str | None, sport: str | None) -> bool:
-    """Whether an activity is clearly not for this sport's target. Xert has cycling and running profiles."""
-    others = CYCLING if "run" in (sport or "").lower() else RUNNING
-    return any(word in (kind or "").lower() for word in others)
-
 
 def parse_basic(
     info: Mapping[str, Any], activities: Mapping[str, Any], today: date, tz: tzinfo = UTC
 ) -> tuple[Fitness, Today, Ride | None]:
     """Read training_info and recent activities, all a client key can reach."""
-    rides = _visible_rides(activities)
+    rides = _visible_rides(activities, _text(info.get("sport")))
     todays = [
         _load(summary.get("xss"))
         for ride, summary in rides
         # A flagged ride is left out of Xert's own figures.
-        if summary.get("flag") is not True
-        and not _is_other_sport(_text(summary.get("activity_type")), _text(info.get("sport")))
-        and ride.start
-        and ride.start.astimezone(tz).date() == today
+        if summary.get("flag") is not True and ride.start and ride.start.astimezone(tz).date() == today
     ]
     done = Load(*(_add(getattr(load, key) for load in todays) for key in ("low", "high", "peak", "total")))
     target = _load(info.get("target_xss"))
@@ -444,3 +442,18 @@ def parse_basic(
         ),
         rides[0][0] if rides else None,
     )
+
+
+def parse_basic_loads(
+    info: Mapping[str, Any], activities: Mapping[str, Any], first: date, last: date, tz: tzinfo = UTC
+) -> dict[date, float]:
+    """Read what was done on each day from recent activities, for as far back as the reply is complete."""
+    loads: dict[date, float] = {}
+    for ride, summary in _visible_rides(activities, _text(info.get("sport"))):
+        if ride.start and summary.get("flag") is not True:
+            day = ride.start.astimezone(tz).date()
+            loads[day] = loads.get(day, 0) + (ride.xss or 0)
+    if activities.get("next_cursor"):
+        first = max(first, min(loads, default=last) + timedelta(days=1))
+    days = (first + timedelta(days=n) for n in range((last - first).days + 1))
+    return {day: round(loads.get(day, 0), 2) for day in days}

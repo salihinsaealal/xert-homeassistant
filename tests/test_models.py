@@ -156,6 +156,29 @@ def test_rides_newest_first():
     assert first.start == datetime(2026, 12, 23, 11, 30, tzinfo=UTC)
 
 
+def test_last_ride_is_not_a_run():
+    reply = fixture("activity")
+    reply["activities"][0]["summary"]["activity_type"] = "Running"
+    assert m.parse_rides(reply, "Cycling")[0].name == "No power meter"
+    assert m.parse_rides(reply, "Running")[0].name == "Lunch ride"
+    assert m.parse_basic(fixture("training_info"), reply, TODAY)[2].name == "No power meter"
+
+
+def test_load_by_day_stops_where_the_reply_does():
+    reply = fixture("activity")
+    first, last = date(2026, 12, 20), TODAY
+    info = fixture("training_info")
+    done = m.parse_basic_loads(info, reply, first, last)
+    assert done == {
+        date(2026, 12, 20): 0,
+        date(2026, 12, 21): 80,
+        date(2026, 12, 22): 0,
+        date(2026, 12, 23): 54,
+    }
+    # With more pages, the oldest day may be incomplete and earlier ones are unknown.
+    assert min(m.parse_basic_loads(info, reply | {"next_cursor": "x"}, first, last)) == date(2026, 12, 22)
+
+
 def test_basic_done_sums_todays_rides():
     activities = fixture("activity")
     activities["activities"].append(

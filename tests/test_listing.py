@@ -60,6 +60,13 @@ def test_every_plain_section_hides_when_missing():
         assert condition["entity"].startswith("sensor.xert_")
 
 
+def test_plain_gauges_hide_without_a_number():
+    gauges = [node for node in walk(yaml.safe_load(read("dashboard/xert-plain.yaml"))) if node.get("type") == "gauge"]
+    assert len(gauges) == 2
+    for gauge in gauges:
+        assert gauge["visibility"][0]["state_not"] == ["unavailable", "unknown"]
+
+
 def test_cards_yaml_uses_our_cards():
     nodes = list(walk(yaml.safe_load(read("dashboard/xert-cards.yaml"))))
     used = {node["type"].removeprefix("custom:") for node in nodes if str(node.get("type", "")).startswith("custom:")}

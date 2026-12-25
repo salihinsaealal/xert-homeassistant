@@ -30,7 +30,7 @@
       visibility:
         - condition: state
           entity: sensor.xert_pace_difference_hours
-          state_not: unavailable
+          state_not: [unavailable, unknown]
     # With a Forecast AI plan
     - type: gauge
       entity: sensor.xert_pace_plan_completion
@@ -41,7 +41,7 @@
       visibility:
         - condition: state
           entity: sensor.xert_pace_plan_completion
-          state_not: unavailable
+          state_not: [unavailable, unknown]
     - type: tile
       entity: sensor.xert_pace_plan_outlook
       name: Xert's outlook

@@ -143,7 +143,7 @@ class XertConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         except XertSubscriptionError:
             return self.async_abort(reason="subscription_required")
         except (XertUnavailable, XertRateLimited):
-            return self.async_abort(reason="cannot_connect")
+            return await self.async_step_try_again()
         except XertError as err:
             return self.async_abort(reason="oauth_failed", description_placeholders={"reason": str(err)})
         username = str(user.get("username") or "") or None
@@ -155,6 +155,12 @@ class XertConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             "token": token,
         }
         return await self._finish(username)
+
+    async def async_step_try_again(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for approval again after Xert failed. Its approval works only once."""
+        if user_input is None:
+            return self.async_show_form(step_id="try_again", data_schema=vol.Schema({}))
+        return await self._approve_on_xert(self.flow_impl.client_id)
 
     # With a key and secret
 

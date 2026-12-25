@@ -48,7 +48,7 @@ Every figure is now its own sensor, with a unit and long-term statistics.
 | `workout_manager` | `total_workouts`, `last_modified`, `sample_workouts` | No longer available |
 | `recent_activity` | `activity_date`, `activity_timestamp`, `activity_timezone` | `sensor.xert_rides_last_ride_time`, one time in your own time zone |
 | | `activity_type`, `description`, `path` | No longer available |
-| `token_status` | `token_expiry` | `sensor.xert_sign_in_expires`, off by default |
+| `token_status` | `token_expiry` | `sensor.xert_sign_in_expires`, off by default, only with a key and secret. Your own app renews itself |
 | | `last_successful_call` | `sensor.xert_last_update` |
 | | `refresh_token_available` | No longer available |
 | `wotd` | `type`, `description`, `workout_id`, `url`, `difficulty` | No longer available. The today card shows the description, length and load |
