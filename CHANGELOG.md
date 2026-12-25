@@ -5,15 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.0.0b2] - 2026-12-25
-
-### Fixed
-
-- The level sensor read unknown for riders Xert calls Untrained, and could for Pro-Level.
-
-## [3.0.0b1] - 2026-12-25
-
-**This is a test version.** Make a backup before you try it.
+## [3.0.0] - 2026-12-25
 
 **Breaking:** version 2 no longer works, because Xert closed the shared sign-in it used. After updating, Home Assistant asks you to sign in again. Sensors and attributes have changed. See the [upgrade guide](UPGRADE_GUIDE.md).
 

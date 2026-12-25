@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import secrets
 from pathlib import Path
 from typing import Any
 
@@ -62,7 +63,10 @@ async def async_register_cards(hass: HomeAssistant) -> None:
             await hass.http.async_register_static_paths(
                 [StaticPathConfig(CARDS_URL, str(_HERE / "frontend"), cache_headers=False)]
             )
-            url = f"{CARDS_FILE}?v={await hass.async_add_executor_job(_digest)}"
+            # New at each start. While Home Assistant starts, the file is "not found", and a proxy such as
+            # Cloudflare can keep that answer for hours. The other two files get the same ending.
+            digest = await hass.async_add_executor_job(_digest)
+            url = f"{CARDS_FILE}?v={digest}-{secrets.token_hex(4)}"
             hass.data[_URL] = url
 
         mode, resources = _lovelace(hass)

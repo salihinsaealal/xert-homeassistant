@@ -61,6 +61,33 @@ async def test_details(hass, aioclient_mock, hass_ws_client):
     assert set(details["updated"]) == {"fitness", "today", "pace", "week", "rides", "history"}
 
 
+async def test_graphs_reach_today_without_a_ride(hass, aioclient_mock, hass_ws_client, freezer):
+    """Xert's history only has a point for each ride, so the last one is what Xert says now."""
+    mock_xert(aioclient_mock)
+    entry = full_entry(left=172800)
+    await set_up(hass, entry)
+    client = await hass_ws_client(hass)  # Its sign-in lasts half an hour.
+    freezer.move_to("2026-12-24 12:00:00+00:00")
+    await entry.runtime_data.groups["fitness"].async_refresh()
+    past = [p for p in (await ask(client, "details", prefix="xert"))["result"]["history"] if not p["planned"]]
+    assert [p["day"] for p in past] == ["2026-12-01", "2026-12-21", "2026-12-23", "2026-12-24"]
+    assert past[-1] == {
+        "day": "2026-12-24",
+        "planned": False,
+        "threshold_power": 268.4,
+        "lower_threshold_power": 214.2,
+        "high_intensity_energy": 22.4,
+        "peak_power": 1090.6,
+        "training_load": 92.0,
+        "recovery_load": 71.5,
+        "form": 20.5,
+    }
+    # After midnight, yesterday's figures aren't shown as today's.
+    freezer.move_to("2026-12-24 23:01:00+00:00")
+    history = (await ask(client, "details", prefix="xert"))["result"]["history"]
+    assert [p["day"] for p in history if not p["planned"]][-1] == "2026-12-23"
+
+
 async def test_basic_details(hass, aioclient_mock, hass_ws_client):
     mock_xert(aioclient_mock)
     await set_up(hass, basic_entry())

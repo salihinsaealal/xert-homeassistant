@@ -1,9 +1,11 @@
 """The integration serves the Pace Rider cards: a Lovelace resource in storage mode, else an injected script."""
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
+
+from custom_components.xert.cards import async_register_cards
 
 from .common import full_entry, mock_xert
 
@@ -97,6 +99,26 @@ async def test_old_resource_updated_and_duplicates_dropped(hass, stub_frontend):
     assert res.async_update_item.call_args.args[0] == "a"
     res.async_delete_item.assert_awaited_once_with("b")
     res.async_create_item.assert_not_awaited()
+
+
+async def test_new_address_at_each_start(hass, stub_frontend):
+    """A proxy can keep a "not found" from while Home Assistant started, so that address isn't used again."""
+    res = FakeResources()
+    _lovelace(hass, res)
+    entry = _entry(hass, 1)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    first = res.items[0]["url"]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert res.items[0]["url"] == first  # Only a start changes it.
+
+    del hass.data["xert_cards_url"]
+    with patch.object(hass.http, "async_register_static_paths"):
+        await async_register_cards(hass)
+    assert len(res.items) == 1
+    assert res.items[0]["url"] != first
+    assert res.items[0]["url"].startswith("/xert_cards/xert-cards.js?v=")
 
 
 async def test_yaml_mode_injects_script(hass, stub_frontend):

@@ -15,7 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .coordinator import XertConfigEntry, XertHub
-from .history import LOAD_DONE
+from .history import LOAD_DONE, fitness_point
 from .models import Today
 from .sensor import DEVICE_OF, is_over
 
@@ -118,6 +118,15 @@ def _today(data: Today | None) -> dict[str, Any] | None:
     return result
 
 
+def _now(hub: XertHub, today: date) -> dict[str, Any] | None:
+    """Today's point. Xert's history only has the days with a ride, so graphs would stop at the last one."""
+    group = hub.groups["fitness"]
+    if not group.data or not group.last_success or dt_util.as_local(group.last_success).date() != today:
+        return None
+    values = fitness_point(today, group.data).values
+    return {"day": today.isoformat(), "planned": False, **values} if values else None
+
+
 def _history(hub: XertHub, today: date) -> tuple[list[dict[str, Any]], list[str]]:
     """One point a day: the past from our copy, and what is planned from Xert."""
     first = (today - timedelta(days=GRAPH_DAYS)).isoformat()
@@ -126,6 +135,8 @@ def _history(hub: XertHub, today: date) -> tuple[list[dict[str, Any]], list[str]
         for day, values in hub.store.days.items()
         if day >= first and values.keys() != {LOAD_DONE}
     ]
+    if not any(point["day"] == today.isoformat() for point in past) and (now := _now(hub, today)):
+        past.append(now)
     group = hub.groups.get("history")
     points = (group.data if group else None) or ()
     planned = {

@@ -110,13 +110,15 @@ class HistoryStore:
 
 
 def fitness_point(day: date, fitness: Fitness) -> Point:
-    """Return a day's reading, for accounts that can't ask Xert for history."""
+    """Return a day's reading, for accounts that can't ask Xert for history, and for today in graphs."""
     values = {
         "threshold_power": fitness.threshold,
         "lower_threshold_power": fitness.lower_threshold,
         "high_intensity_energy": fitness.high_intensity,
         "peak_power": fitness.peak_power,
         "training_load": fitness.training.total,
+        "recovery_load": fitness.recovery.total,
+        "form": fitness.form,
     }
     known = {key: value for key, value in values.items() if value is not None}
     return Point(day, None, planned=False, breakthrough=False, values=known)
