@@ -5,7 +5,7 @@ import json
 import pytest
 from homeassistant.helpers import entity_registry as er
 
-from .common import basic_entry, full_entry, mock_xert, pass_time, set_up
+from .common import basic_entry, full_entry, mock_xert, set_up
 
 
 @pytest.fixture(autouse=True)
@@ -71,11 +71,12 @@ async def test_basic_details(hass, aioclient_mock, hass_ws_client):
 
 
 async def test_yesterdays_plan_is_not_todays(hass, aioclient_mock, hass_ws_client, freezer):
-    freezer.move_to("2026-12-23 22:55:00+00:00")
     mock_xert(aioclient_mock)
     await set_up(hass, full_entry(left=86400))
-    await pass_time(hass, freezer, minutes=6)
-    details = (await ask(await hass_ws_client(hass), "details", prefix="xert"))["result"]
+    client = await hass_ws_client(hass)  # Its sign-in lasts half an hour.
+    assert (await ask(client, "details", prefix="xert"))["result"]["today"]
+    freezer.move_to("2026-12-23 23:01:00+00:00")
+    details = (await ask(client, "details", prefix="xert"))["result"]
     assert (details["today_date"], details["today"]) == ("2026-12-24", None)
 
 
