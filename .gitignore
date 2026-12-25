@@ -1,3 +1,6 @@
 XertOnline.code-workspace
 TESTING.md
 IMPLEMENTATION_SUMMARY.md
+.login-check/
+.venv/
+__pycache__/
