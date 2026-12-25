@@ -1,5 +1,7 @@
 """Shared fixtures."""
 
+from unittest.mock import patch
+
 import pytest
 from pytest_homeassistant_custom_component.common import MockModule, mock_integration
 
@@ -25,3 +27,10 @@ def allow_local_server(request):
     """The login check runs its own local server; HA's test kit blocks sockets otherwise."""
     if request.module.__name__.endswith("test_login_check"):
         request.getfixturevalue("socket_enabled")
+
+
+@pytest.fixture(autouse=True)
+def stub_frontend():
+    """Stand in for the script HA's frontend would load; yields add_extra_js_url."""
+    with patch("custom_components.xert.cards.add_extra_js_url") as add_js:
+        yield add_js

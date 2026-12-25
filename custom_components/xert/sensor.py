@@ -162,6 +162,9 @@ ACCOUNT_SENSORS = (
     ),
 )
 
+# Which device a key belongs to. No two devices share a key.
+DEVICE_OF = {d.key: d.device for d in SENSORS} | {d.key: ACCOUNT for d in ACCOUNT_SENSORS}
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: XertConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback

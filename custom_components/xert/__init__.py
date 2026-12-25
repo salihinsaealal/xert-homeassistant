@@ -16,8 +16,10 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
+from . import websocket
 from .api import XertClient
 from .auth import token_source
+from .cards import async_register_cards, async_unregister_cards
 from .config_flow import make_prefix
 from .const import ACCESS_FULL, DOMAIN
 from .coordinator import XertConfigEntry, XertHub
@@ -55,6 +57,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def daily_check(now: datetime | None = None) -> None:
         await async_daily_check(hass)
 
+    websocket.async_register(hass)
+    await async_register_cards(hass)
     async_track_time_interval(hass, daily_check, timedelta(days=1), cancel_on_shutdown=True)
     async_at_started(hass, daily_check)
     return True
@@ -62,6 +66,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: XertConfigEntry) -> bool:
     """Set up an account."""
+    # Deleting the last account removes the cards, and adding one back must restore them.
+    await async_register_cards(hass)
     if not entry.data.get("token"):
         reason = "Version 3 needs a new sign-in."
         entry.async_start_reauth(hass, data={"reason": reason})
@@ -82,6 +88,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: XertConfigEntry) -> boo
 
 async def async_remove_entry(hass: HomeAssistant, entry: XertConfigEntry) -> None:
     """Remove what an account left behind."""
+    if all(other.entry_id == entry.entry_id for other in hass.config_entries.async_entries(DOMAIN)):
+        await async_unregister_cards(hass)
     async_clear_issues(hass, entry.entry_id)
     await HistoryStore(hass, entry.entry_id).async_remove()
     if "prefix" in entry.data:

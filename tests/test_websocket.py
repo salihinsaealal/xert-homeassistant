@@ -1,0 +1,112 @@
+"""What the cards can read."""
+
+import json
+
+import pytest
+from homeassistant.helpers import entity_registry as er
+
+from .common import basic_entry, full_entry, mock_xert, pass_time, set_up
+
+
+@pytest.fixture(autouse=True)
+async def on_the_day(hass, freezer):
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    freezer.move_to("2026-12-23 12:00:00+00:00")
+
+
+async def ask(client, kind, **data):
+    await client.send_json_auto_id({"type": f"xert/{kind}", **data})
+    return await client.receive_json()
+
+
+async def test_accounts(hass, aioclient_mock, hass_ws_client):
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry())
+    accounts = (await ask(await hass_ws_client(hass), "accounts"))["result"]
+    assert [(a["prefix"], a["name"], a["access"]) for a in accounts] == [("xert", "Rider One", "full")]
+    assert accounts[0]["entities"]["fitness.threshold_power"] == "sensor.xert_fitness_threshold_power"
+    assert accounts[0]["entities"]["account.last_update"] == "sensor.xert_last_update"
+    assert accounts[0]["updated"]["fitness"] == "2026-12-23T12:00:00+00:00"
+
+
+async def test_accounts_follow_renamed_entity(hass, aioclient_mock, hass_ws_client):
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry())
+    er.async_get(hass).async_update_entity("sensor.xert_fitness_threshold_power", new_entity_id="sensor.my_ftp")
+    accounts = (await ask(await hass_ws_client(hass), "accounts"))["result"]
+    assert accounts[0]["entities"]["fitness.threshold_power"] == "sensor.my_ftp"
+
+
+async def test_details(hass, aioclient_mock, hass_ws_client):
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry())
+    details = (await ask(await hass_ws_client(hass), "details", prefix="xert"))["result"]
+    assert details["today_date"] == "2026-12-23"
+    assert details["fitness"]["threshold"] == 268.4
+    assert (details["pace"]["kind"], details["pace"]["state"], details["pace"]["xss"]) == ("pacer", "behind", -218)
+    assert details["today"]["day"] == "2026-12-23"
+    assert details["today"]["target"] == {"low": 80, "high": 9, "peak": 3, "total": 92}
+    assert details["today"]["workout"]["name"] == "Steady tempo"
+    assert len(details["today"]["suggestions"]) == 3
+    assert details["week"][5] == {"day": "2026-12-21", "target": 68, "planned": None, "done": 80, "kind": "target"}
+    history = details["history"]
+    assert [(p["day"], p["planned"], p["threshold_power"]) for p in history] == [
+        ("2026-12-01", False, 266.0),
+        ("2026-12-21", False, 267.5),
+        ("2026-12-23", False, 268.4),
+        ("2026-12-25", True, 268.9),
+    ]
+    assert details["breakthroughs"] == ["2026-12-01"]
+    assert set(details["updated"]) == {"fitness", "today", "pace", "week", "rides", "history"}
+
+
+async def test_basic_details(hass, aioclient_mock, hass_ws_client):
+    mock_xert(aioclient_mock)
+    await set_up(hass, basic_entry())
+    details = (await ask(await hass_ws_client(hass), "details", prefix="xert"))["result"]
+    assert details["pace"] is None
+    assert details["week"] == []
+    assert details["today"]["done"]["total"] == 54
+    assert [(p["day"], p["threshold_power"]) for p in details["history"]] == [("2026-12-23", 268.4)]
+
+
+async def test_yesterdays_plan_is_not_todays(hass, aioclient_mock, hass_ws_client, freezer):
+    freezer.move_to("2026-12-23 22:55:00+00:00")
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry(left=86400))
+    await pass_time(hass, freezer, minutes=6)
+    details = (await ask(await hass_ws_client(hass), "details", prefix="xert"))["result"]
+    assert (details["today_date"], details["today"]) == ("2026-12-24", None)
+
+
+async def test_details_unknown_prefix(hass, aioclient_mock, hass_ws_client):
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry())
+    reply = await ask(await hass_ws_client(hass), "details", prefix="nobody")
+    assert (reply["success"], reply["error"]["code"]) == (False, "not_found")
+
+
+async def test_details_has_no_secrets(hass, aioclient_mock, hass_ws_client):
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry())
+    client = await hass_ws_client(hass)
+    text = json.dumps([await ask(client, "accounts"), await ask(client, "details", prefix="xert")])
+    assert [w for w in ("ACCESS1", "REFRESH1", "xa_mine", "rider1", "example.com") if w in text] == []
+
+
+async def test_non_admin_can_read(hass, aioclient_mock, hass_ws_client, hass_read_only_access_token):
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry())
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    assert (await ask(client, "accounts"))["success"]
+    assert (await ask(client, "details", prefix="xert"))["success"]
+
+
+async def test_unloaded_entry_is_left_out(hass, aioclient_mock, hass_ws_client):
+    mock_xert(aioclient_mock)
+    entry = full_entry()
+    await set_up(hass, entry)
+    await hass.config_entries.async_unload(entry.entry_id)
+    client = await hass_ws_client(hass)
+    assert (await ask(client, "accounts"))["result"] == []
+    assert not (await ask(client, "details", prefix="xert"))["success"]
