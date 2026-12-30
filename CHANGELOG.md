@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0b2] - 2026-12-31
+
+### Added
+
+- The bars in the training room have a gold line at your best in the past year, with the number below.
+
+### Changed
+
+- The training room says what the bars mean: where you are now, not goals to fill.
+- The numbers above the bars have their unit on a phone too, and changes say that they are over 30 days.
+
+### Fixed
+
+- A picture that has loaded is used, even when the browser refuses to prepare it ahead.
+
+---
+
 ## [4.1.0b1] - 2026-12-31
 
 ### Added
