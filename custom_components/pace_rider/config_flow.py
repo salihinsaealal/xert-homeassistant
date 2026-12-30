@@ -59,7 +59,7 @@ class XertConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
     """Handle signing in."""
 
     DOMAIN = DOMAIN
-    VERSION = 2
+    VERSION = 1
 
     def __init__(self) -> None:
         super().__init__()
@@ -222,7 +222,7 @@ class XertConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             if self._is_elsewhere(new["username"], unique_id):
                 return self.async_abort(reason="already_configured")
-            taken = {e.data["prefix"] for e in self._async_current_entries() if "prefix" in e.data}
+            taken = {e.data["prefix"] for e in self._async_current_entries()}
             data = {**new, "prefix": make_prefix(new["name"], taken)}
             return self.async_create_entry(title=new["name"], data=data)
 
@@ -264,7 +264,7 @@ class XertConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         old = entry.data
         data["prefix"] = old["prefix"]
         data["username"] = data["username"] or old.get("username")
-        # The key can't tell the name. Neither could 2.x.
-        if data["access"] == ACCESS_BASIC or (old.get("token") and old.get("username")):
+        # The key can't tell the name.
+        if data["access"] == ACCESS_BASIC or old.get("username"):
             data["name"] = old["name"]
         return self.async_update_reload_and_abort(entry, unique_id=unique_id, data=data)

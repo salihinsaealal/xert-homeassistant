@@ -24,12 +24,12 @@ import webbrowser
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 BASE = "https://www.xertonline.com"
 PORT = 8765
 WAIT_SECONDS = 300
-SCOPES = "profile training:read workouts:read activities:read calendar:read"
+SCOPES = "profile training:read activities:read calendar:read"
 
 
 class CheckFailed(Exception):
@@ -89,16 +89,24 @@ def _endpoints() -> list[str]:
         f"v2/activity?from={month}&to={today}&include_details=1",
         "v2/fitness/history",
         f"v2/fitness/breakthroughs?from={quarter}",
+        f"v2/fitness/power-curve?from={quarter}&to={today}",
         "training_info",
     ]
 
 
+def _a_ride(reply) -> str | None:
+    """The path of a ride, for the endpoints that ask for one ride."""
+    items = reply.get("activities") if isinstance(reply, dict) else None
+    rides = [item for item in items or [] if isinstance(item, dict) and item.get("path")]
+    return quote(str(rides[0]["path"]), safe="") if rides else None
+
+
 def _probe(token: str, shapes: Path | None) -> bool:
     """Print one line per endpoint. True when training info could be read."""
-    ok = False
-    for endpoint in _endpoints():
+    ok, endpoints = False, _endpoints()
+    for endpoint in endpoints:
         status, raw = _request(f"{BASE}/oauth/{endpoint}", {"Authorization": f"Bearer {token}"})
-        name, note = endpoint.split("?")[0], ""
+        name, note = re.sub(r"(?<=v2/activity/)[^/]+", "one", endpoint.split("?")[0]), ""
         try:
             reply = json.loads(raw)
         except ValueError:
@@ -107,6 +115,8 @@ def _probe(token: str, shapes: Path | None) -> bool:
             note = _error_code(raw)
         elif reply is not None:
             ok = ok or name == "v2/training_info"
+            if name == "v2/activity" and (path := _a_ride(reply)):
+                endpoints.append(f"v2/activity/{path}/analysis")
             if shapes:
                 shapes.mkdir(parents=True, exist_ok=True)
                 (shapes / f"{name.replace('/', '_')}.json").write_text(json.dumps(_shape(reply), indent=1))

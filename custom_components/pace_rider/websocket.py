@@ -47,7 +47,7 @@ def _plain(value: Any) -> dict[str, Any]:
 
 def _entries(hass: HomeAssistant) -> list[XertConfigEntry]:
     """The first account first."""
-    entries = [e for e in hass.config_entries.async_entries(DOMAIN) if e.state in STATES and "prefix" in e.data]
+    entries = [e for e in hass.config_entries.async_entries(DOMAIN) if e.state in STATES]
     return sorted(entries, key=lambda entry: (entry.data["prefix"] != DOMAIN, entry.data["name"]))
 
 

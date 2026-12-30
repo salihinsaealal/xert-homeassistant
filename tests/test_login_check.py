@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "login_check.py"
-SECRETS = ("xa_test", "xk_test", "xs_test", "ACCESS1", "ACCESS2", "REFRESH1", "REFRESH2", "Rider Name")
+SECRETS = ("xa_test", "xk_test", "xs_test", "ACCESS1", "ACCESS2", "REFRESH1", "REFRESH2", "Rider Name", "ride1")
 
 
 def load():
@@ -64,6 +64,10 @@ class FakeXert(BaseHTTPRequestHandler):
             return self.reply(403, {"error": "insufficient_scope", "message": "Rider Name"})
         if path.endswith("/pacer"):
             return self.reply(500, "<html>Rider Name</html>", "text/html")
+        if path.endswith("/activity"):
+            return self.reply(200, {"activities": [{"path": "ride1"}]})
+        if path.endswith("/activity/ride1/analysis"):
+            return self.reply(200, {"dose": 1.5})
         return self.reply(200, {"name": "Rider Name", "days": [{"xss": 1.5}], "none": None})
 
 
@@ -107,10 +111,12 @@ class LoginCheckTest(unittest.TestCase):
         ok, out = self.run_quiet(self.mod.check_full, "xa_test", open_page=self.browser())
         self.assertTrue(ok)
         self.assertEqual(self.query["code_challenge_method"], "S256")
-        self.assertEqual(self.query["scope"], "profile training:read workouts:read activities:read calendar:read")
+        self.assertEqual(self.query["scope"], "profile training:read activities:read calendar:read")
         self.assertIn("refresh: rotated", out)
         self.assertRegex(out, r"v2/user\s+200")
         self.assertRegex(out, r"v2/calendar\s+403 insufficient_scope")
+        self.assertRegex(out, r"v2/fitness/power-curve\s+200")
+        self.assertRegex(out, r"v2/activity/one/analysis\s+200")
         self.assertRegex(out, r"v2/training/pacer\s+500 not JSON")
 
     def test_not_rotated_is_reported(self):

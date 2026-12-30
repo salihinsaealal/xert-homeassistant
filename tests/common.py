@@ -31,7 +31,7 @@ def stored(n=1, left=3600, refresh=True):
 def full_entry(prefix="pace_rider", username="rider1", name="Rider One", left=3600, **data):
     return MockConfigEntry(
         domain=DOMAIN,
-        version=2,
+        version=1,
         title=name,
         unique_id=username,
         data={
@@ -49,7 +49,7 @@ def full_entry(prefix="pace_rider", username="rider1", name="Rider One", left=36
 def basic_entry(prefix="pace_rider", left=7 * 86400, **data):
     return MockConfigEntry(
         domain=DOMAIN,
-        version=2,
+        version=1,
         title="Rider One",
         unique_id="hash",
         data={

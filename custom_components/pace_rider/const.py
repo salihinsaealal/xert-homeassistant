@@ -10,7 +10,7 @@ TOKEN_URL = "https://www.xertonline.com/oauth/token"
 MY_APP_URL = "https://www.xertonline.com/integrations/myapp"
 
 # Read-only.
-SCOPES = "profile training:read workouts:read activities:read calendar:read"
+SCOPES = "profile training:read activities:read calendar:read"
 
 ACCESS_FULL = "full"
 ACCESS_BASIC = "basic"

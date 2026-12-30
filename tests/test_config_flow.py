@@ -18,7 +18,7 @@ from custom_components.pace_rider.const import API_URL, DOMAIN
 
 from .common import TOKEN_URL, USER, basic_entry, full_entry, mock_xert, token, token_posts
 
-SCOPES = "profile training:read workouts:read activities:read calendar:read"
+SCOPES = "profile training:read activities:read calendar:read"
 
 
 @pytest.fixture(autouse=True)

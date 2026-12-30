@@ -5,7 +5,7 @@ import json
 import pytest
 from homeassistant.helpers import entity_registry as er
 
-from .common import basic_entry, full_entry, mock_xert, set_up
+from .common import TOKEN_URL, basic_entry, full_entry, mock_xert, set_up
 
 
 @pytest.fixture(autouse=True)
@@ -152,7 +152,8 @@ async def test_account_waiting_for_xert_is_still_listed(hass, aioclient_mock, ha
 
 async def test_account_without_a_sign_in_is_still_listed(hass, aioclient_mock, hass_ws_client):
     mock_xert(aioclient_mock)
-    await set_up(hass, full_entry(token=None))
+    aioclient_mock.post(TOKEN_URL, status=400, json={"error": "invalid_grant"})
+    await set_up(hass, full_entry(left=0))
     (account,) = (await ask(await hass_ws_client(hass), "accounts"))["result"]
     assert account["state"] == "stopped"
 
