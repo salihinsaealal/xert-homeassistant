@@ -2,7 +2,8 @@
 <!-- Every card in every state, with made-up numbers. From the repo root:
        python3 -m http.server 8765
      then open http://localhost:8765/scripts/preview.html (add ?light for the light theme,
-     &only=Ahead,Week for some of them, and &bare for a picture without titles). -->
+     &only=Ahead,Week for some of them, &sky=day, dusk or night, &still for no motion,
+     &wide=900 for the width of a card, and &bare for a picture without titles). -->
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,7 +35,7 @@ const { Feed } = await import("../custom_components/pace_rider/frontend/cards.js
 
 const now = Date.now(), day = (n) => new Date(now + n * 864e5).toISOString().slice(0, 10);
 const load = (low, high, peak) => ({ low, high, peak, total: low + high + peak });
-const fresh = () => Object.fromEntries(["fitness", "today", "pace", "week", "history"].map((k) => [k, new Date(now).toISOString()]));
+const fresh = () => Object.fromEntries(["fitness", "today", "pace", "week", "history", "performance"].map((k) => [k, new Date(now).toISOString()]));
 const wave = (n, size, length) => size * Math.sin(n / length);
 
 const history = [];
@@ -45,9 +46,12 @@ for (let n = -365; n <= 28; n++) {
     high_intensity_energy: 21.8 + wave(n, 1.6, 35), peak_power: 1030 + wave(n, 40, 30),
     training_load: training, recovery_load: recovery, form: training - recovery });
 }
+const curve = [[5, 902], [10, 780], [30, 561], [60, 452], [120, 384], [300, 318], [600, 291], [1200, 272], [1800, 262], [3600, 246]];
+const ride = { name: "Hill repeats", day: day(-1), xss: 118, rating: "Hard", deep: 0.62, limit: false, time: null, power: null };
+const performance_ = { last_ride: ride, medal: null, curve, ride_curve: curve.map(([s, w]) => [s, Math.round(w * (0.78 + 0.02 * Math.log(s)))]), new_best: null };
 const workout = (name, duration, xss, rating) => ({ name, duration, xss, rating });
 const base = {
-  today_date: day(0), updated: fresh(), history, breakthroughs: [day(-76), day(-24), day(-210)],
+  today_date: day(0), updated: fresh(), history, performance: performance_, breakthroughs: [day(-76), day(-24), day(-210)],
   fitness: { status: "Fresh", stars: 3.4, level: "Competitive", threshold: 268, high_intensity: 22.4, peak_power: 1043,
     training: load(80, 5, 1), recovery: load(60, 4, 1), recovery_hours: 14 },
   pace: { kind: "pacer", state: "behind", position: -0.62, xss: -218, hours: -3.9 },
@@ -65,7 +69,7 @@ const basic = { ...full, access: "basic" };
 const pace = (more) => ({ ...base, pace: { ...base.pace, ...more } });
 const plan = { kind: "plan", state: "ahead", position: 0.4, completion: 1.14, day: 23, total_days: 84, outlook: "on_track", xss: null, hours: null };
 const today = (more) => ({ ...base, today: { ...base.today, workout: null, suggestions: [], reason: null, ...more } });
-const basicData = { ...base, pace: null, week: null, history: history.slice(-60, -28).map(({ recovery_load, form, ...p }) => p) };
+const basicData = { ...base, pace: null, week: null, performance: null, updated: { fitness: base.updated.fitness, today: base.updated.today }, history: history.slice(-60, -28).map(({ recovery_load, form, ...p }) => p) };
 const old = { ...base, updated: Object.fromEntries(Object.keys(base.updated).map((k) => [k, new Date(now - 10 * 36e5).toISOString()])) };
 
 const SHOWN = [
@@ -78,11 +82,18 @@ const SHOWN = [
   ["Plan", "pace-rider-pace-card", pace(plan)],
   ["Plan not started", "pace-rider-pace-card", pace({ ...plan, state: "no_data", position: null, completion: null, day: null, starts_in: 5 })],
   ["No pace reading", "pace-rider-pace-card", pace({ state: "no_data", position: null, xss: null, hours: null })],
-  ["Today", "pace-rider-today-card", base],
   ["Over target", "pace-rider-today-card", today({ done: load(112, 12, 2), left: load(0, 0, 0) })],
   ["Rest day", "pace-rider-today-card", today({ target: load(0, 0, 0), done: load(0, 0, 0), left: load(0, 0, 0) })],
   ["After midnight", "pace-rider-today-card", { ...base, today: null }],
-  ["Fitness", "pace-rider-fitness-card", base],
+  ["Road on basic access", "pace-rider-pace-card", basicData, basic],
+  ["Training room", "pace-rider-fitness-card", base],
+  ["Breakthrough", "pace-rider-fitness-card", { ...base, breakthroughs: [day(0), day(-76)], fitness: { ...base.fitness, threshold: 276 },
+    performance: { ...performance_, medal: "gold", new_best: [300, 326], ride_curve: [[5, 610], [30, 470], [60, 420], [300, 326], [1200, 268], [3600, 221]],
+      last_ride: { ...ride, day: day(0), deep: 1, limit: true, rating: "Very Hard", time: 1440, power: 412 } } }],
+  ["Easy ride", "pace-rider-fitness-card", { ...base, performance: { ...performance_, last_ride: { ...ride, name: "Easy spin", rating: "Easy", xss: 31, deep: 0.12 } } }],
+  ["Fading", "pace-rider-fitness-card", { ...base, fitness: { ...base.fitness, threshold: 245, high_intensity: 20.9, peak_power: 985 } }],
+  ["Training room on basic access", "pace-rider-fitness-card", basicData, basic],
+  ["Training room on the first day", "pace-rider-fitness-card", { ...base, history: [], breakthroughs: [], performance: null }],
   ["Week", "pace-rider-week-card", base],
   ["Graphs", "pace-rider-graph-card", base],
   ["Graphs, first day", "pace-rider-graph-card", { ...base, history: history.slice(-29, -28) }],
@@ -90,12 +101,13 @@ const SHOWN = [
 ];
 const query = new URLSearchParams(location.search), only = query.get("only")?.split(",");
 document.body.classList.toggle("bare", query.has("bare"));
+if (query.has("wide")) document.querySelector("main").style.gridTemplateColumns = `repeat(auto-fill, minmax(min(100%, ${query.get("wide")}px), 1fr))`;
 for (const [title, type, details, account = full, preview = false] of SHOWN) {
   if (only && !only.includes(title)) continue;
   const place = document.createElement("div"), card = document.createElement(type);
   place.innerHTML = `<h1>${title}</h1>`;
   card.feed = new Feed();
-  card.setConfig({});
+  card.setConfig({ light: query.get("sky") || (light ? "day" : "night"), ...(query.has("still") && { motion: "off" }) });
   card.preview = preview;
   card.hass = { states: {}, themes: { darkMode: !light }, locale: { first_weekday: "monday" }, config: { time_zone: "UTC" },
     callWS: async (message) => (message.type === "pace_rider/accounts" ? [account] : details) };

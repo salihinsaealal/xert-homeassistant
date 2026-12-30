@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from custom_components.pace_rider.cards import async_register_cards
+from custom_components.pace_rider.cards import _digest, async_register_cards
 
 from .common import full_entry, mock_xert
 
@@ -28,6 +28,28 @@ async def test_cards_js_served(hass, hass_client):
     resp = await (await hass_client()).get("/pace_rider_cards/cards.js")
     assert resp.status == 200
     assert "Pace Rider cards" in await resp.text()
+
+
+async def test_pictures_are_served_and_may_be_kept(hass, hass_client):
+    entry = _entry(hass, 1)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    client = await hass_client()
+    picture = await client.get("/pace_rider_cards/pictures/block-day.avif")
+    assert picture.status == 200
+    assert "max-age" in picture.headers["Cache-Control"]
+    script = await client.get("/pace_rider_cards/cards.js")
+    assert "max-age" not in script.headers.get("Cache-Control", "")
+
+
+def test_any_changed_script_changes_the_address(tmp_path):
+    (tmp_path / "frontend").mkdir()
+    for name in ("cards.js", "road.js"):
+        (tmp_path / "frontend" / name).write_text("1")
+    with patch("custom_components.pace_rider.cards._HERE", tmp_path):
+        before = _digest()
+        (tmp_path / "frontend" / "road.js").write_text("2")
+        assert _digest() != before
 
 
 async def test_js_url_added_once(hass, stub_frontend):

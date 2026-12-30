@@ -6,6 +6,7 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 120
 target-version = "py313"
+extend-exclude = ["art/[!p]*.py"] # Scenes, as they were rendered.
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

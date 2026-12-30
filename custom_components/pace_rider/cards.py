@@ -35,8 +35,8 @@ _LOCK = f"{DOMAIN}_cards_lock"
 def _digest() -> str:
     """Hash of the card files, so any change busts browser caches."""
     h = hashlib.sha256()
-    for name in ("cards.js", "art.js", "core.js"):
-        h.update((_HERE / "frontend" / name).read_bytes())
+    for path in sorted((_HERE / "frontend").glob("*.js")):
+        h.update(path.read_bytes())
     return h.hexdigest()[:8]
 
 
@@ -61,10 +61,14 @@ async def async_register_cards(hass: HomeAssistant) -> None:
         url = hass.data.get(_URL)
         if url is None:
             await hass.http.async_register_static_paths(
-                [StaticPathConfig(CARDS_URL, str(_HERE / "frontend"), cache_headers=False)]
+                [
+                    # A picture's address has the hash of the pictures, so browsers may keep it.
+                    StaticPathConfig(f"{CARDS_URL}/pictures", str(_HERE / "frontend" / "pictures"), cache_headers=True),
+                    StaticPathConfig(CARDS_URL, str(_HERE / "frontend"), cache_headers=False),
+                ]
             )
             # New at each start. While Home Assistant starts, the file is "not found", and a proxy such as
-            # Cloudflare can keep that answer for hours. The other two files get the same ending.
+            # Cloudflare can keep that answer for hours. The other files get the same ending.
             digest = await hass.async_add_executor_job(_digest)
             url = f"{CARDS_FILE}?v={digest}-{secrets.token_hex(4)}"
             hass.data[_URL] = url

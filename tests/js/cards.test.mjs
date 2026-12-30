@@ -65,11 +65,11 @@ test("chooseAccount: the first when unset, the chosen one, or missing", () => {
 });
 
 test("sectionsFor: basic access leaves out what a key can't reach", () => {
-  assert.deepEqual(sectionsFor(FULL), ["pace", "today", "fitness", "graph", "week"]);
-  assert.deepEqual(sectionsFor(BASIC), ["today", "fitness", "graph"]);
+  assert.deepEqual(sectionsFor(FULL), ["road", "room", "graph", "week"]);
+  assert.deepEqual(sectionsFor(BASIC), ["road", "room", "graph"]);
 });
 
-test("six cards and their editor are defined, and offered in the card picker", () => {
+test("six cards and their editor are defined, and all but the old today card are offered", () => {
   const types = ["pace-rider-card", "pace-rider-pace-card", "pace-rider-today-card", "pace-rider-fitness-card", "pace-rider-graph-card", "pace-rider-week-card"];
   for (const type of types) {
     const card = defined.get(type);
@@ -80,7 +80,7 @@ test("six cards and their editor are defined, and offered in the card picker", (
     assert.ok(element.getCardSize() > 0);
     assert.ok(element.getGridOptions().min_columns);
   }
-  assert.deepEqual(new Set(window.customCards.map((c) => c.type)), new Set(types));
+  assert.deepEqual(new Set(window.customCards.map((c) => c.type)), new Set(types.filter((t) => t !== "pace-rider-today-card")));
   assert.ok(window.customCards.every((c) => c.name.includes("Xert") && c.description && c.preview));
 });
 
@@ -101,10 +101,10 @@ async function show(type, accounts, { config = {}, preview = false } = {}) {
 }
 
 test("a section the account can't fill hides on a dashboard and explains itself in the editor", async () => {
-  const hidden = await show("pace-rider-pace-card", [BASIC]);
+  const hidden = await show("pace-rider-week-card", [BASIC]);
   assert.equal(hidden.hidden, true);
   assert.equal(text(hidden.shadowRoot.innerHTML), "");
-  const explained = await show("pace-rider-pace-card", [BASIC], { preview: true });
+  const explained = await show("pace-rider-week-card", [BASIC], { preview: true });
   assert.equal(explained.hidden, false);
   assert.match(text(explained.shadowRoot.innerHTML), /needs your own Xert app/);
 });
@@ -139,41 +139,84 @@ test("while Xert is down, the account isn't called missing, and the card fills i
   assert.match(text(card.shadowRoot.innerHTML), /268 W/);
 });
 
-test("fitness: values with units, and no empty places on basic access", () => {
-  const full = text(html.fitness(context()));
-  for (const part of ["268 W", "22.4 kJ", "1,043 W", "Fresh", "3.4", "Competitive", "14 h"]) assert.ok(full.includes(part), part);
-  const basic = { ...DETAILS.fitness, stars: null, level: null, recovery_hours: null };
-  const markup = text(html.fitness(context({ details: { ...DETAILS, fitness: basic } })));
-  assert.doesNotMatch(markup, /null|NaN|–|Recovered/);
+const room = (more) => html.room(context({ details: { ...DETAILS, ...more } }));
+
+test("training room: values with units, and no empty places on basic access", () => {
+  const full = text(html.room(context()));
+  for (const part of ["268 W", "22.4 kJ", "1,043 W", "Fresh", "Xert's status", "3.4", "Competitive", "Recovered in 14 h"]) assert.ok(full.includes(part), part);
+  const basic = text(room({ fitness: { ...DETAILS.fitness, stars: null, level: null, recovery_hours: null } }));
+  assert.doesNotMatch(basic, /null|NaN|–|Recovered|Last ride/);
+  assert.match(text(room({ fitness: null })), /Waiting for your fitness/);
 });
 
-test("fitness: the status is Xert's, not a claim about the rider", () => {
-  assert.match(text(html.fitness(context())), /Xert's status/);
+test("training room: the last ride and how deep it went", () => {
+  const last_ride = { name: "Hill repeats", day: "2026-12-22", xss: 118, rating: "Hard", deep: 0.62, limit: false, time: null, power: null };
+  const words = text(room({ performance: { last_ride, medal: null, curve: [], ride_curve: [], new_best: null } }));
+  for (const part of ["Hill repeats", "Yesterday, hard, 118 XSS", "Not to your limit", "62% of your reserve used"]) assert.ok(words.includes(part), part);
+  const bare = text(room({ performance: { last_ride: { ...last_ride, deep: null }, curve: [] } }));
+  assert.doesNotMatch(bare, /reserve|limit|NaN/);
 });
 
-const today = (more) => html.today(context({ details: { ...DETAILS, today: { ...DETAILS.today, ...more } } }));
+const road = (more, ctx) => html.road(context({ details: { ...DETAILS, today: { ...DETAILS.today, ...more } }, ...ctx }));
 
-test("today: what is left, why, the workout and the alternatives", () => {
-  const words = text(today({}));
-  for (const part of ["38 XSS left today", "You are fresh.", "Steady tempo", "Short climbs", "1 h 15 min", "69 XSS"]) {
+test("road: what is left, why, the workout and the alternatives", () => {
+  const words = text(road({}));
+  for (const part of ["38 XSS left today", "54 of 92 XSS", "You are fresh.", "Workout of the day, 1 h, 51 XSS", "Short climbs", "1 h 15 min, 69 XSS", "268 W", "86 XSS"]) {
     assert.ok(words.includes(part), part);
   }
   assert.equal(words.match(/Steady tempo/g).length, 1); // Not again among the alternatives.
+  assert.match(words, /Low 50 of 80, High 4 of 9, Peak 0 of 3 XSS/); // For screen readers, and without the picture.
 });
 
-test("today: done, past it, and a rest day", () => {
-  assert.match(text(today({ done: load(80, 9, 3), left: load(0, 0, 0) })), /Today's target is done\./);
-  assert.match(text(today({ done: load(120, 9, 3), left: load(0, 0, 0) })), /You've gone past it/);
-  assert.match(text(today({ target: load(0, 0, 0), done: load(0, 0, 0), left: load(0, 0, 0) })), /Rest day/);
+test("road: beside the training room it doesn't say the same again", () => {
+  assert.doesNotMatch(text(road({}, { sections: ["road", "room"] })), /268 W|Training load/);
 });
 
-test("today: without a workout of the day, the best suggestion takes its place", () => {
-  assert.match(text(today({ workout: null })), /Suggested today Steady tempo/);
-  assert.doesNotMatch(text(today({ workout: null, suggestions: [] })), /Suggested|undefined/);
+test("road: done, past it, and a rest day", () => {
+  assert.match(text(road({ done: load(80, 9, 3), left: load(0, 0, 0) })), /Today's target is done\./);
+  assert.match(text(road({ done: load(120, 9, 3), left: load(0, 0, 0) })), /You've gone past it/);
+  assert.match(text(road({ target: load(0, 0, 0), done: load(0, 0, 0), left: load(0, 0, 0) })), /Rest day/);
 });
 
-test("today: just after midnight it waits for the new day", () => {
-  assert.match(text(html.today(context({ details: { ...DETAILS, today: null } }))), /Waiting for today's figures/);
+test("road: without a workout of the day, the best suggestion takes its place", () => {
+  assert.match(text(road({ workout: null })), /Steady tempo Suggested today/);
+  assert.doesNotMatch(text(road({ workout: null, suggestions: [] })), /Suggested|undefined|More to ride/);
+});
+
+test("road: just after midnight it waits for the new day", () => {
+  assert.match(text(html.road(context({ details: { ...DETAILS, today: null } }))), /Waiting for today's figures/);
+});
+
+test("both the pace and the old today card show the road, on a key too", async () => {
+  for (const type of ["pace-rider-pace-card", "pace-rider-today-card"]) {
+    for (const account of [FULL, BASIC]) {
+      const card = await show(type, [account]);
+      assert.equal(card.hidden ?? false, false);
+      assert.match(text(card.shadowRoot.innerHTML), /38 XSS left today/);
+      assert.equal(card.live.road.facts.title, "Behind");
+    }
+  }
+});
+
+test("the light follows the sun, or the setting", async () => {
+  const card = await show("pace-rider-pace-card", [FULL]);
+  assert.equal(card.live.road.fade.light, "night"); // No sun in this home: by the dark theme.
+  const at = (elevation) => { card.hass = { ...card.hass, states: { "sun.sun": { attributes: { elevation } } } }; return card.live.road.fade.light; };
+  assert.deepEqual([at(30), at(0), at(-20)], ["day", "dusk", "night"]);
+  card.setConfig({ light: "dusk" });
+  assert.equal(card.live.road.fade.light, "dusk");
+});
+
+test("old data is faded and says when it was read", async () => {
+  const updated = { today: "2020-01-02T08:00:00Z", pace: new Date().toISOString(), fitness: new Date().toISOString() };
+  const card = new (defined.get("pace-rider-card"))();
+  card.feed = new Feed();
+  card.setConfig({});
+  card.hass = hassWith([FULL], { ...DETAILS, updated });
+  await settle();
+  const markup = card.shadowRoot.innerHTML;
+  assert.equal(markup.match(/class="stale"/g).length, 1);
+  assert.match(text(markup), /Last updated .*2 Jan|Last updated Jan 2/);
 });
 
 test("week: done, rest, planned and no target", () => {
@@ -189,19 +232,19 @@ test("week: done, rest, planned and no target", () => {
 test("names from Xert can't add markup", () => {
   const bad = "<img src=x onerror=alert(1)>";
   const workout = { name: bad, description: bad, suitability: bad, rating: bad, duration: 60, xss: 1 };
-  const markup = today({ reason: bad, workout, suggestions: [{ ...workout, name: `${bad}2` }] })
-    + html.fitness(context({ details: { ...DETAILS, fitness: { ...DETAILS.fitness, status: bad, level: bad } } }));
+  const markup = road({ reason: bad, workout, suggestions: [{ ...workout, name: `${bad}2` }] })
+    + html.room(context({ details: { ...DETAILS, fitness: { ...DETAILS.fitness, status: bad, level: bad } } }));
   assert.doesNotMatch(markup, /<img/);
   assert.match(markup, /&lt;img/);
 });
 
 test("the editor asks for an account only when there is a choice", () => {
   const names = (type, accounts) => editorSchema(type, accounts).map((f) => f.name);
-  assert.deepEqual(names("pace-rider-pace-card", [FULL]), ["motion"]);
-  assert.deepEqual(names("pace-rider-pace-card", [FULL, BASIC]), ["account", "motion"]);
+  assert.deepEqual(names("pace-rider-pace-card", [FULL]), ["light", "motion"]);
+  assert.deepEqual(names("pace-rider-pace-card", [FULL, BASIC]), ["account", "light", "motion"]);
   assert.deepEqual(names("pace-rider-graph-card", [FULL]), ["range"]);
-  assert.deepEqual(names("pace-rider-card", [FULL]), ["motion", "range"]);
-  assert.deepEqual(names("pace-rider-fitness-card", [FULL]), []);
+  assert.deepEqual(names("pace-rider-card", [FULL]), ["light", "motion", "range"]);
+  assert.deepEqual(names("pace-rider-fitness-card", [FULL]), ["light", "motion"]);
 });
 
 test("cards share one request, and read again when the last update changes", async () => {

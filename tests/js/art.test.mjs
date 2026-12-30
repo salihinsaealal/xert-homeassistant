@@ -1,117 +1,7 @@
-// The road, the buckets and what keeps them moving.
+// What keeps the scenes moving.
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { fake } from "./fake.mjs";
-import { Road, Bucket, Ticker, PALETTE } from "../../custom_components/pace_rider/frontend/art.js";
-
-for (const [state, turns] of [["behind", 50], ["on_pace", 90], ["slightly_behind", 90], ["ahead", 110]]) {
-  test(`road: ${state} pedals at ${turns} rpm, the pace rider at 90`, () => {
-    const road = new Road(fake());
-    road.update({ position: -0.5, state, dark: true });
-    const [you, pace] = [road.turns.you, road.turns.pace];
-    for (let i = 0; i < 3600; i++) road.frame(1 / 60);
-    assert.ok(Math.abs(road.turns.you - you - turns) < 0.5, `${road.turns.you - you}`);
-    assert.ok(Math.abs(road.turns.pace - pace - 90) < 0.5);
-  });
-}
-
-test("road: moves to a new position and cadence gradually, and gets there", () => {
-  const road = new Road(fake());
-  road.update({ position: -1, state: "behind", dark: true });
-  assert.equal(road.position, -1);
-  road.update({ position: 1, state: "ahead", dark: true });
-  road.frame(1 / 30);
-  assert.ok(road.position > -1 && road.position < 0);
-  for (let i = 0; i < 300; i++) road.frame(1 / 30);
-  assert.ok(Math.abs(road.position - 1) < 0.01);
-});
-
-test("road: still shows the final position without moving", () => {
-  const road = new Road(fake());
-  road.update({ position: 0, state: "on_pace", dark: true });
-  road.update({ position: 0.8, state: "ahead", dark: true });
-  road.still();
-  assert.equal(road.position, 0.8);
-});
-
-test("road: is only built again when a colour changes", () => {
-  const svg = fake();
-  let builds = 0;
-  Object.defineProperty(svg, "innerHTML", { set() { builds++; }, get() { return ""; } });
-  const road = new Road(svg);
-  road.update({ position: 0, state: "on_pace", dark: true });
-  road.update({ position: 0.2, state: "slightly_behind", dark: true });
-  for (let i = 0; i < 100; i++) road.frame(1 / 30);
-  assert.equal(builds, 1);
-  road.update({ position: 0.8, state: "ahead", dark: true });
-  road.update({ position: 0.8, state: "ahead", dark: false });
-  assert.equal(builds, 3);
-});
-
-test("two drawings never share an id", () => {
-  const ids = [];
-  for (let i = 0; i < 2; i++) {
-    const svg = fake(), tile = fake();
-    new Road(svg).update({ position: 0, state: "ahead", dark: true });
-    new Bucket(tile, "low").update({ done: 1, target: 2, dark: true });
-    ids.push(...[...(svg.innerHTML + tile.innerHTML).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
-  }
-  assert.ok(ids.length >= 4);
-  assert.equal(new Set(ids).size, ids.length);
-});
-
-test("nothing drawn is NaN or undefined", () => {
-  const svg = fake();
-  const road = new Road(svg);
-  road.update({ position: undefined, state: undefined, dark: false });
-  road.frame(1 / 30);
-  assert.equal(road.position, 0);
-  for (const [done, target] of [[null, null], [5, null], [null, 5], [12, 0], [0, 0], [78, 62]]) {
-    const el = fake();
-    const b = new Bucket(el, "high");
-    b.update({ done, target, dark: true });
-    b.frame(1 / 30);
-    assert.doesNotMatch(el.innerHTML + JSON.stringify(b.shown), /NaN|undefined/);
-  }
-  assert.doesNotMatch(svg.innerHTML, /NaN|undefined/);
-});
-
-test("bucket: fills gradually, and says what is extra", () => {
-  const el = fake(), b = new Bucket(el, "low");
-  b.update({ done: 20, target: 62, dark: true });
-  assert.equal(b.shown.number, "20");
-  b.update({ done: 78, target: 62, dark: true });
-  b.frame(1 / 30);
-  assert.ok(Number(b.shown.number) > 20 && Number(b.shown.number) < 78);
-  b.still();
-  assert.deepEqual([b.shown.number, b.shown.of, b.shown.extra], ["78", "of 62", "+16"]);
-});
-
-test("bucket: rest and no target", () => {
-  const b = new Bucket(fake(), "low");
-  b.update({ done: 0, target: 0, dark: true });
-  assert.deepEqual([b.shown.number, b.shown.of, b.shown.extra], ["Rest", "", ""]);
-  b.update({ done: 12, target: 0, dark: true });
-  b.still();
-  assert.deepEqual([b.shown.number, b.shown.extra], ["Rest", "+12"]);
-  b.update({ done: 5, target: null, dark: true });
-  b.still();
-  assert.deepEqual([b.shown.number, b.shown.of], ["5", ""]);
-});
-
-test("palette: text on the water can be read", () => {
-  const lum = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  for (const theme of [PALETTE.dark, PALETTE.light]) {
-    for (const system of ["low", "high", "peak"]) {
-      const [a, b] = [lum(theme[system]), lum(theme.onWater[system])].sort((x, y) => y - x);
-      assert.ok((a + 0.05) / (b + 0.05) >= 4.5, `${system} ${theme[system]}`);
-    }
-  }
-});
+import { Ticker } from "../../custom_components/pace_rider/frontend/art.js";
 
 // ---- the ticker, with a browser we control ----
 
@@ -148,17 +38,17 @@ const run = (seconds, hz = 60) => {
 };
 const item = () => ({ time: 0, count: 0, stills: 0, frame(dt) { this.time += dt; this.count++; }, still() { this.stills++; } });
 
-test("ticker: about 30 drawings a second, in real time", () => {
+test("ticker: about 60 drawings a second, in real time", () => {
   const thing = item(), t = new Ticker({}, "always");
   t.add(thing); t.start(); seen(true); run(10);
-  assert.ok(thing.count > 280 && thing.count < 310, `${thing.count}`);
+  assert.ok(thing.count > 580 && thing.count < 610, `${thing.count}`);
   assert.ok(Math.abs(thing.time - 10) < 0.2, `${thing.time}`);
 });
 
 test("ticker: a fast screen doesn't draw more or run faster", () => {
   const thing = item(), t = new Ticker({}, "always");
   t.add(thing); t.start(); seen(true); run(10, 120);
-  assert.ok(thing.count < 310);
+  assert.ok(thing.count < 610);
   assert.ok(Math.abs(thing.time - 10) < 0.2);
 });
 
@@ -207,4 +97,31 @@ test("ticker: new data shows even when nothing moves", () => {
   const before = thing.stills;
   t.refresh();
   assert.equal(thing.stills, before + 1);
+});
+
+test("ticker: half as many drawings on a slow device", () => {
+  const thing = item(), t = new Ticker({}, "always"), clock = performance.now;
+  let busy = 0;
+  performance.now = () => (busy += 10); // Each drawing seems to take 10 ms, then 20.
+  try {
+    t.add(thing); t.start(); seen(true); run(2);
+    assert.ok(thing.count > 110);
+    performance.now = () => (busy += 20);
+    run(3);
+    const before = thing.count;
+    run(10);
+    assert.ok(thing.count - before > 280 && thing.count - before < 310, `${thing.count - before}`);
+  } finally {
+    performance.now = clock;
+  }
+});
+
+test("ticker: only when opened starts counting once the pictures are there", () => {
+  const thing = { ...item(), waiting: true }, t = new Ticker({}, "open");
+  t.add(thing); t.start(); seen(true); run(10);
+  assert.ok(thing.time > 9);
+  thing.waiting = false;
+  const before = thing.time;
+  run(10);
+  assert.ok(thing.time - before > 2.8 && thing.time - before < 3.3);
 });

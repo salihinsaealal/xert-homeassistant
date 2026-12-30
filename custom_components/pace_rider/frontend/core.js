@@ -130,5 +130,145 @@ export function chooseAccount(accounts, config) {
 }
 
 /** What an account can fill. A key and secret can't read the pace or the calendar. */
-export const sectionsFor = (account) =>
-  account.access === "basic" ? ["today", "fitness", "graph"] : ["pace", "today", "fitness", "graph", "week"];
+export const sectionsFor = (account) => (account.access === "basic" ? ["road", "room", "graph"] : ["road", "room", "graph", "week"]);
+
+// ---------- the light ----------
+
+export const LIGHTS = ["day", "dusk", "night"];
+
+/** Day, dusk or night: the one chosen, or by the height of the sun in degrees. */
+export function lightNow(choice, elevation, dark) {
+  if (LIGHTS.includes(choice)) return choice;
+  if (!known(elevation)) return dark ? "night" : "day";
+  return elevation > 6 ? "day" : elevation >= -6 ? "dusk" : "night";
+}
+
+// ---------- the road ----------
+
+/** Metres between you and the pace rider, from Xert's position between -1 and 1. */
+export function gapOf(position) {
+  if (!known(position) || Math.abs(position) < 0.06) return 0;
+  return Math.sign(position) * (1.7 + 4.3 * Math.min(1, Math.abs(position)));
+}
+
+const SYSTEMS = { low: "Low", high: "High", peak: "Peak" };
+
+/** What a tank shows. `level` is 0 to 1; `line` is where the target was, once it is passed. */
+export function tank(done, target) {
+  const b = bucket(done, target);
+  return {
+    level: b.level, line: b.targetLine, rest: b.rest,
+    number: b.rest ? "Rest" : fmt(done), of: b.rest || !known(target) ? "" : `of ${fmt(target)}`,
+  };
+}
+
+export function leftText({ target, done, left }) {
+  if (!known(target.total)) return "Xert gave no target for today.";
+  if (target.total <= 0) return "Rest day. Xert asks for no load today.";
+  if ((done.total ?? 0) > target.total * 1.01) return "Today's target is done. You've gone past it.";
+  if (!known(left.total) || left.total < 0.5) return "Today's target is done.";
+  return `${fmt(left.total)} XSS left today`;
+}
+
+const EMPTY = { low: null, high: null, peak: null, total: null };
+
+/** Everything the road shows. Without a pace reading you ride alone, in grey. */
+export function roadFacts({ pace, today }) {
+  const read = pace && pace.state !== "no_data" && TITLES[pace.state];
+  const words = pace ? paceText(pace) : { title: "Today", line: "", note: "" };
+  const { colour, rpm } = look(pace?.state);
+  const { target, done } = today || { target: EMPTY, done: EMPTY };
+  const signed = read && pace.kind === "pacer" && known(pace.xss) && Math.abs(pace.xss) >= RIGHT_ON;
+  return {
+    ...words, rpm, colour: read ? colour : "grey", alone: !read, gap: read ? gapOf(pace.position) : 0,
+    tag: signed ? `${pace.xss < 0 ? "−" : "+"}${fmt(Math.abs(pace.xss))} XSS` : "",
+    tanks: Object.fromEntries(Object.entries(SYSTEMS).map(([key, name]) => [key, { name, ...tank(done[key], target[key]) }])),
+    left: today ? leftText(today) : "Waiting for today's figures from Xert.",
+    sum: today && target.total > 0 ? `${fmt(done.total ?? 0)} of ${fmt(target.total)} XSS` : "",
+  };
+}
+
+// ---------- the training room ----------
+
+const TUBES = [
+  ["threshold", "threshold", "threshold_power", "Threshold", "W", 0],
+  ["high", "high_intensity", "high_intensity_energy", "High intensity", "kJ", 1],
+  ["peak", "peak_power", "peak_power", "Peak power", "W", 0],
+];
+export const TUBE_SENSORS = { threshold: "threshold_power", high: "high_intensity_energy", peak: "peak_power" };
+const STEADY = 0.02; // Less than 2% in 30 days is no trend.
+
+const daysAgo = (day, today) => Math.round((parse(today) - parse(day.slice(0, 10))) / DAY);
+const agoText = (n) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`);
+const upper = (s) => s && s[0].toUpperCase() + s.slice(1);
+const withUnit = (value, unit, digits) =>
+  `${value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${unit}`;
+
+/** One tube: how full, where it was 30 days ago, and the change since. Filled against the rider's own year. */
+function tube([, field, key, name, unit, digits], { fitness, history, today_date: now }) {
+  const value = fitness?.[field];
+  if (!known(value)) return null;
+  const past = (history || []).filter((p) => !p.planned && known(p[key])).map((p) => ({ ago: daysAgo(p.day, now), value: p[key] }))
+    .filter((p) => p.ago >= 0 && p.ago <= 365);
+  const facts = { name, value, text: withUnit(value, unit, digits), level: 0.6, mark: null, change: "", share: null };
+  if (!past.some((p) => p.ago >= 30)) return facts;
+  const values = [value, ...past.map((p) => p.value)], lo = Math.min(...values), hi = Math.max(...values);
+  const height = (v) => (hi - lo > 1e-9 ? 0.25 + (0.65 * (v - lo)) / (hi - lo) : 0.6);
+  facts.level = height(value);
+  const then = past.reduce((best, p) => (Math.abs(p.ago - 30) < Math.abs(best.ago - 30) ? p : best));
+  if (Math.abs(then.ago - 30) > 7) return facts;
+  const step = 10 ** digits, diff = Math.round((value - then.value) * step) / step;
+  facts.mark = height(then.value);
+  facts.share = then.value ? (value - then.value) / then.value : 0;
+  facts.change = diff ? `${diff > 0 ? "+" : "−"}${withUnit(Math.abs(diff), unit, digits)}` : "steady";
+  return facts;
+}
+
+function lengthText(seconds) {
+  if (seconds < 60) return `${seconds} s`;
+  return seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${fmt(seconds / 3600)} h`;
+}
+
+/** The screen on the wall: best power, or without it the threshold over 90 days, or only today's number. */
+function screenFacts({ performance: p, history, fitness, today_date: now }) {
+  if (p?.curve?.length > 1) {
+    const best = p.new_best;
+    return {
+      kind: "power", title: best ? `New best at ${lengthText(best[0])}` : "Best power, 90 days",
+      value: best ? `${fmt(best[1])} W` : "", line: p.curve, mine: p.ride_curve?.length > 1 ? p.ride_curve : [], best,
+    };
+  }
+  const line = series(history || [], "threshold_power", 90, now).past.map((point) => [point.at, point.value]);
+  const value = known(fitness?.threshold) ? `${fmt(fitness.threshold)} W` : "";
+  return { kind: "threshold", title: line.length > 1 ? "Threshold, 90 days" : "Threshold", value, line: line.length > 1 ? line : [], mine: [], best: null };
+}
+
+function rideFacts(ride, now) {
+  if (!ride) return null;
+  const facts = [ride.day && agoText(daysAgo(ride.day, now)), ride.rating && ride.rating.toLowerCase(), known(ride.xss) && `${fmt(ride.xss)} XSS`];
+  const result = { name: ride.name, about: upper(facts.filter(Boolean).join(", ")), deep: null, near: "", note: "" };
+  if (!known(ride.deep) && !ride.limit) return result;
+  const deep = ride.limit ? Math.max(ride.deep ?? 1, 0.95) : ride.deep, atLimit = deep >= 0.95;
+  return {
+    ...result, deep: known(ride.deep) ? ride.deep : 1,
+    near: atLimit ? "You went to your limit" : deep >= 0.4 ? "Not to your limit" : "Far from your limit",
+    note: atLimit && ride.time > 0 && known(ride.power) ? `After ${lengthText(ride.time)}, at ${fmt(ride.power)} W` : "",
+  };
+}
+
+/** Everything the training room shows. */
+export function roomFacts(details) {
+  const { fitness, performance, breakthroughs = [], today_date: now } = details;
+  const days = [fitness?.last_breakthrough, ...breakthroughs].filter(Boolean).map((d) => daysAgo(d, now)).filter((n) => n >= 0);
+  const since = days.length ? Math.min(...days) : null, gold = since !== null && since <= 3;
+  const tubes = Object.fromEntries(TUBES.map((t) => [t[0], tube(t, details)]).filter(([, t]) => t));
+  const trend = tubes.threshold?.share ?? null, medal = gold && performance?.medal;
+  const title = gold ? "Breakthrough" : trend === null ? "Your numbers" : trend >= STEADY ? "Getting stronger"
+    : trend <= -STEADY ? "Fading a little" : "Holding steady";
+  const ride = rideFacts(performance?.last_ride, now);
+  return {
+    title, gold, tubes, ride, screen: screenFacts(details),
+    line: since === null ? "" : gold ? upper(`${agoText(since)}${medal ? `, a ${medal} medal` : ""}`) : `Last breakthrough ${agoText(since)}`,
+    rpm: gold ? 100 : ride?.deep !== null && ride?.deep < 0.4 ? 70 : 88,
+  };
+}

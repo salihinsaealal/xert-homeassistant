@@ -1,12 +1,11 @@
 // Pace Rider cards. Served and loaded by the integration; no build step, no libraries.
-// core.js holds the words and sums, art.js the drawing. This file is the cards.
+// core.js holds the words and sums, road.js and room.js the moving pictures. This file is the cards.
 
 const HERE = new URL(import.meta.url);
 const VERSION = HERE.searchParams.get("v") || "dev";
 const load = (name) => import(new URL(name + HERE.search, HERE).href);
-const [core, art] = await Promise.all([load("./core.js"), load("./art.js")]);
-const { bucket, duration, fmt, isStale, paceText, series, ticks, weekOf } = core;
-const { Bucket, PALETTE, Road, Ticker } = art;
+const [core, { PALETTE, Ticker }, { Road }, { Room, TUBE_INK }] = await Promise.all(["./core.js", "./art.js", "./road.js", "./room.js"].map(load));
+const { bucket, duration, fmt, isStale, lightNow, roadFacts, roomFacts, series, ticks, weekOf } = core;
 export const { chooseAccount, sectionsFor } = core;
 
 const DOCS = "https://github.com/salihinsaealal/xert-homeassistant#cards";
@@ -29,18 +28,51 @@ const CSS = `
   .who { font-size: 13px; color: var(--secondary-text-color); margin-bottom: 8px; }
   section + section { border-top: 1px solid var(--divider-color); margin: 16px -16px 0; padding: 16px 16px 0; }
   .stale { opacity: .55; }
-  .verdict { font-size: 22px; font-weight: 600; line-height: 1.3; }
-  .buckets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; text-align: center; margin-bottom: 12px; }
-  .bucket-name { margin-top: 6px; font-size: 13px; color: var(--secondary-text-color); }
+  .scene { position: relative; overflow: hidden; margin: 0 -16px 16px; height: 374px; color: #fff; transition: color .6s; }
+  .scene[data-light=day] { color: #1a1e21; }
+  .flush .scene { margin-top: -16px; }
+  .sky { position: absolute; inset: 0; opacity: 0; transition: opacity .8s; }
+  .sky.day { background: linear-gradient(#cbd9e3, #eef0ed 72%); }
+  .sky.dusk { background: linear-gradient(#3a3c55, #6d5a66 70%, #7a6261); }
+  .sky.night { background: linear-gradient(#0d1118, #1b222d); }
+  [data-light=day] .day.sky, [data-light=dusk] .dusk.sky, [data-light=night] .night.sky { opacity: 1; }
+  .shade { position: absolute; background: radial-gradient(closest-side, #000a, #0000); opacity: .32; }
+  .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .words { position: absolute; left: 16px; top: 14px; width: fit-content; max-width: calc(100% - 32px); pointer-events: none; }
+  .words .title { font-size: 26px; line-height: 1.2; font-weight: 700; }
+  .words .line { margin-top: 2px; }
+  .wide .words { max-width: 36%; }
+  .tag { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 13px; line-height: 1.15; font-weight: 500; pointer-events: none; }
+  .tag b { display: block; font-size: 19px; font-weight: 700; }
+  .wide .tag { font-size: 14px; }
+  .wide .tag b { font-size: 24px; }
+  .room .tag b { font-size: 12px; font-weight: 600; }
+  .room.wide .tag b { font-size: 15px; }
+  .nopic { height: auto !important; min-height: 0; padding: 14px 16px; }
+  .nopic .words { position: static; max-width: none; }
+  .nopic .tag, .nopic .shade, .nopic canvas { display: none; }
+  .inwords { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .nopic + .inwords { position: static; width: auto; height: auto; clip-path: none; white-space: normal; margin-bottom: 12px; }
+  .meter { position: relative; height: 9px; border-radius: 5px; background: var(--x-track); display: flex; gap: 2px; overflow: hidden; }
+  .meter i { height: 100%; }
+  .meter u { position: absolute; top: 0; height: 100%; width: 3px; background: var(--primary-text-color); }
+  .meter .deep { border-radius: 5px; background: linear-gradient(90deg, #3b82ee, #9a5bd0, #e2405a); }
+  .between { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 8px; }
+  .between span { white-space: nowrap; font-size: 13px; color: var(--secondary-text-color); }
   .gap { margin-top: 12px; }
   .strong { font-weight: 600; }
   .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   summary { cursor: pointer; padding: 6px 0; font-size: 13px; color: var(--secondary-text-color); }
   details > div { padding: 6px 0; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px 8px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; align-items: start; margin-bottom: 16px; }
+  .stats:last-child { margin-bottom: 0; }
   .stat { all: unset; cursor: pointer; border-radius: 6px; min-width: 0; }
   .stat b { display: block; font-size: 19px; font-weight: 600; white-space: nowrap; }
   .stat span { font-size: 12px; color: var(--secondary-text-color); }
+  .stat .change { display: block; }
+  .stat i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .stat.wider { grid-column: 1 / -1; }
+  .stat.wider b { white-space: normal; }
   .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; font-size: 12px; line-height: 1.3; color: var(--secondary-text-color); }
   .week b { display: block; color: var(--primary-text-color); font-size: 13px; }
   .week span { font-size: 11px; }
@@ -49,7 +81,7 @@ const CSS = `
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .chips button { font: inherit; font-size: 13px; color: var(--primary-text-color); background: none; border: 1px solid var(--divider-color); border-radius: 8px; padding: 5px 12px; cursor: pointer; }
   .chips button[aria-pressed=true] { background: var(--x-track); border-color: transparent; font-weight: 600; }
-  button:focus-visible, summary:focus-visible { outline: 3px solid var(--x-line-a); outline-offset: 2px; }
+  button:focus-visible, .stat:focus-visible, summary:focus-visible { outline: 3px solid var(--x-line-a); outline-offset: 2px; }
   .plot { position: relative; height: 170px; touch-action: pan-y; }
   .plot text { font-size: 12px; fill: var(--secondary-text-color); }
   .tip { position: absolute; top: -8px; left: 0; pointer-events: none; opacity: 0; white-space: nowrap; font-size: 12px; padding: 6px 10px; border-radius: 6px; background: var(--primary-text-color); color: var(--ha-card-background, var(--card-background-color, #fff)); }
@@ -61,66 +93,65 @@ const CSS = `
   .source { margin-top: 14px; font-size: 12px; color: var(--secondary-text-color); }
 `;
 
-// ---------- what each section says. ctx: { details, account, dark, first, config, ui } ----------
-
-function paceHtml({ details, dark }) {
-  if (!details.pace) return note("Waiting for the pace from Xert.");
-  const words = paceText(details.pace), p = dark ? PALETTE.dark : PALETTE.light;
-  const colour = p[`${core.look(details.pace.state).colour}Text`];
-  const label = [words.title, words.line].filter(Boolean).join(". ");
-  return `<div class="verdict" style="color:${colour}">${esc(words.title)}</div>${words.line ? note(words.line) : ""}
-    <svg class="road" viewBox="0 0 320 124" role="img" aria-label="${esc(label)}"></svg>${words.note ? `<div class="gap">${note(words.note)}</div>` : ""}`;
-}
-
-function leftText({ target, done, left }) {
-  if (!known(target.total)) return "Xert gave no target for today.";
-  if (target.total <= 0) return "Rest day. Xert asks for no load today.";
-  if ((done.total ?? 0) > target.total * 1.01) return "Today's target is done. You've gone past it.";
-  if (!known(left.total) || left.total < 0.5) return "Today's target is done.";
-  return `${fmt(left.total)} XSS left today`;
-}
-
-const workoutFacts = (w) => [duration(w.duration), known(w.xss) && `${fmt(w.xss)} XSS`, w.rating].filter(Boolean).join(", ");
-
-function workoutHtml(title, w) {
-  const facts = workoutFacts(w), more = w.description || w.suitability;
-  return `<div class="gap"><div class="small">${title}</div><div class="strong">${esc(w.name)}</div>
-    ${facts ? note(facts) : ""}${more ? `<div class="small clamp">${esc(more)}</div>` : ""}</div>`;
-}
-
-function todayHtml({ details, ui }) {
-  const today = details.today;
-  if (!today) return `<h2>Today's load</h2>${note("Waiting for today's figures from Xert.")}`;
-  const suggestions = today.suggestions || [];
-  const main = today.workout || suggestions[0];
-  // The workout of the day is often also the first suggestion, which knows its length and load.
-  const same = suggestions.find((s) => main && s.name === main.name);
-  const others = suggestions.filter((s) => s !== same);
-  return `<h2>Today's load</h2><div class="buckets">${SYSTEMS.map((s) => `<div class="bucket-${s}"></div>`).join("")}</div>
-    <div class="strong">${esc(leftText(today))}</div>${today.reason ? note(today.reason) : ""}
-    ${main ? workoutHtml(today.workout ? "Workout of the day" : "Suggested today", { ...same, ...clean(main) }) : ""}
-    ${others.length ? `<details${ui.others ? " open" : ""}><summary>${others.length === 1 ? "1 other suggestion" : `${others.length} other suggestions`}</summary>
-      ${others.map((w) => `<div><div class="strong">${esc(w.name)}</div>${note(workoutFacts(w))}</div>`).join("")}</details>` : ""}`;
-}
+// ---------- what each section says. ctx: { details, account, dark, light, first, config, ui, sections } ----------
 
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
+const workoutFacts = (w) => [duration(w.duration), known(w.xss) && `${fmt(w.xss)} XSS`, w.rating].filter(Boolean).join(", ");
 
-function fitnessHtml({ details, account }) {
+/** Values that open their sensor: [sensor, value, label, more]. Those without a value are left out. */
+function statsHtml(account, list) {
+  const shown = list.filter(([, value]) => value);
+  return shown.length ? `<div class="stats">${shown.map(([key, value, label, { dot, wider, change } = {}]) =>
+    `<button class="stat${wider ? " wider" : ""}" data-entity="${esc(account.entities[key] || "")}"><b>${esc(value)}</b><span>${
+      dot ? `<i style="background:${dot}"></i>` : ""}${esc(label)}</span>${change ? `<span class="change">${esc(change)}</span>` : ""}</button>`).join("")}</div>` : "";
+}
+
+const loadStats = (f) => [
+  ["fitness.training_load", known(f?.training?.total) && `${fmt(f.training.total)} XSS`, "Training load"],
+  ["fitness.status", f?.status, "Xert's status", { change: known(f?.recovery_hours) && f.recovery_hours > 0 && `Recovered in ${f.recovery_hours} h` }],
+];
+
+/** Low, high and peak load of the day in one line, with a mark at a target that is passed. */
+function meterHtml({ target, done }, p) {
+  if (!(target.total > 0)) return "";
+  const full = Math.max(target.total, done.total ?? 0), share = (v) => `${((100 * Math.max(0, v ?? 0)) / full).toFixed(1)}%`;
+  return `<div class="meter" aria-hidden="true">${SYSTEMS.filter((s) => done[s] > 0).map((s) => `<i style="width:${share(done[s])};background:${p[s]}"></i>`).join("")}${
+    done.total > target.total * 1.01 ? `<u style="left:${share(target.total)}"></u>` : ""}</div>`;
+}
+
+function roadHtml({ details, account, dark, ui, sections = [] }) {
+  const { today, fitness } = details, facts = roadFacts(details), p = dark ? PALETTE.dark : PALETTE.light;
+  const suggestions = today?.suggestions || [], main = today?.workout || suggestions[0];
+  // The workout of the day is often also the first suggestion, which knows its length and load.
+  const same = suggestions.find((s) => main && s.name === main.name), others = suggestions.filter((s) => s !== same);
+  const w = main && { ...same, ...clean(main) }, about = w && (w.description || w.suitability);
+  const tanks = Object.values(facts.tanks).map((t) => [t.name, t.number.toLowerCase(), t.of].filter(Boolean).join(" ")).join(", ");
+  const stats = [
+    ...(sections.includes("room") ? [] : [ // The training room has these.
+      ["fitness.threshold_power", known(fitness?.threshold) && `${fmt(fitness.threshold)} W`, "Threshold"], ...loadStats(fitness)]),
+    [today?.workout && "today.workout_of_the_day", w?.name, w && [today.workout ? "Workout of the day" : "Suggested today", workoutFacts(w)].filter(Boolean).join(", "), { wider: true }],
+  ];
+  return `<div class="place road"></div><div class="inwords">${esc(`${tanks} XSS`)}</div>${facts.note ? `<div class="between">${note(facts.note)}</div>` : ""}
+    ${statsHtml(account, stats)}<div>${today ? meterHtml(today, p) : ""}
+    <div class="between"><b>${esc(facts.left)}</b><span>${esc(facts.sum)}</span></div>${today?.reason ? note(today.reason) : ""}</div>
+    ${about || others.length ? `<details${ui.others ? " open" : ""}><summary>${others.length ? "More to ride" : "About the workout"}</summary>
+      ${about ? `<div>${note(about)}</div>` : ""}${others.map((o) => `<div><div class="strong">${esc(o.name)}</div>${note(workoutFacts(o))}</div>`).join("")}</details>` : ""}`;
+}
+
+function roomHtml({ details, account }) {
   const f = details.fitness;
   if (!f) return note("Waiting for your fitness from Xert.");
+  const { tubes, ride } = roomFacts(details);
   const stats = [
-    ["fitness.threshold_power", known(f.threshold) && `${fmt(f.threshold)} W`, "Threshold"],
-    ["fitness.high_intensity_energy", known(f.high_intensity) && `${f.high_intensity.toFixed(1)} kJ`, "High intensity"],
-    ["fitness.peak_power", known(f.peak_power) && `${fmt(f.peak_power)} W`, "Peak power"],
-    ["fitness.status", f.status, "Xert's status"],
+    ...Object.entries(tubes).map(([key, t]) => [`fitness.${core.TUBE_SENSORS[key]}`, t.text, t.name, { dot: TUBE_INK[key], change: t.change }]),
     ["fitness.stars", known(f.stars) && `${fmt(f.stars)} ★`, f.level || "Stars"],
-    ["fitness.training_load", known(f.training?.total) && `${fmt(f.training.total)} XSS`, "Training load"],
-    ["fitness.recovery_time", known(f.recovery_hours) && `${f.recovery_hours} h`, "Recovered in"],
+    ...loadStats(f),
   ];
-  const shown = stats.filter(([, value]) => value);
-  if (!shown.length) return `<h2>Fitness</h2>${note("Xert has no fitness for this account yet.")}`;
-  return `<h2>Fitness</h2><div class="stats">${shown.map(([key, value, label]) =>
-    `<button class="stat" data-entity="${esc(account.entities[key] || "")}"><b>${esc(value)}</b><span>${esc(label)}</span></button>`).join("")}</div>`;
+  const changes = Object.values(tubes).some((t) => t.change);
+  return `<div class="place room"></div>${statsHtml(account, stats) || note("Xert has no fitness for this account yet.")}
+    ${changes ? '<div class="small">Changes are over the last 30 days.</div>' : ""}${ride ? `<h3>Last ride</h3><div class="strong">${esc(ride.name)}</div>${ride.about ? note(ride.about) : ""}${
+      ride.near ? `<div class="gap"><div class="meter" aria-hidden="true"><i class="deep" style="width:${Math.round(ride.deep * 100)}%;background-size:${Math.round(100 / Math.max(ride.deep, 0.01))}% 100%"></i></div>
+      <div class="between"><b>${esc(ride.near)}</b><span>${Math.round(ride.deep * 100)}% of your reserve used</span></div>${ride.note ? note(ride.note) : ""}</div>` : ""}` : ""}`;
 }
 
 const weekday = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
@@ -189,7 +220,7 @@ function graphHtml(ctx) {
       ? `<div class="legend">${plot.lines.map((l) => `<span><i style="background:${l.colour}"></i>${l.name}</span>`).join("")}</div>` : ""}`).join("")}`;
 }
 
-export const html = { pace: paceHtml, today: todayHtml, fitness: fitnessHtml, graph: graphHtml, week: weekHtml };
+export const html = { road: roadHtml, room: roomHtml, graph: graphHtml, week: weekHtml };
 
 // ---------- graphs ----------
 
@@ -257,34 +288,25 @@ function drawPlot(el, plot, ctx, width, animate) {
   };
 }
 
-// ---------- the parts that live on: riders, water, graphs ----------
+// ---------- the parts that live on: scenes and graphs ----------
+
+/** Put a scene in its place. It stays the same one when the card is drawn again. */
+function stage(card, root, name, make, facts, light) {
+  const place = root.querySelector(`.place.${name}`);
+  const scene = card.keep(name, make);
+  place.replaceWith(scene.el);
+  if (card.connected) scene.start();
+  scene.update(facts, light);
+}
 
 const mount = {
-  pace(card, root, { details, dark }) {
-    const svg = root.querySelector(".road");
-    if (!details.pace || !svg) return;
-    const road = card.keep("road", () => new Road(svg));
-    road.attach(svg);
-    road.update({ ...details.pace, dark });
-  },
-
-  today(card, root, { details, dark, ui }) {
-    if (!details.today) return;
-    for (const system of SYSTEMS) {
-      const el = root.querySelector(`.bucket-${system}`);
-      const tile = card.keep(system, () => new Bucket(el, system));
-      tile.attach(el);
-      tile.update({ done: details.today.done[system], target: details.today.target[system], dark });
-    }
+  road(card, root, { details, light, ui }) {
+    stage(card, root, "road", () => new Road(document.createElement("div")), roadFacts(details), light);
     root.querySelector("details")?.addEventListener("toggle", (e) => { ui.others = e.target.open; });
   },
 
-  fitness(card, root) {
-    for (const button of root.querySelectorAll("[data-entity]")) {
-      button.addEventListener("click", () => {
-        if (button.dataset.entity) fire(card, "hass-more-info", { entityId: button.dataset.entity });
-      });
-    }
+  room(card, root, { details, light }) {
+    if (details.fitness) stage(card, root, "room", () => new Room(document.createElement("div")), roomFacts(details), light);
   },
 
   graph(card, root, ctx) {
@@ -378,7 +400,7 @@ export class Feed {
   tick(now) {
     if (!this.hass) return;
     const day = today(this.hass, now), details = [...this.details.values()];
-    const starting = now - this.firstAt < 180000 && details.some((d) => "history" in d.updated && !d.updated.history);
+    const starting = now - this.firstAt < 180000 && details.some((d) => ["history", "performance"].some((g) => g in d.updated && !d.updated[g]));
     const nextDay = day && details.some((d) => d.today_date !== day);
     if (this.failed || starting || nextDay || !this.accounts?.length || !this.accounts.every(running) || now - this.loadedAt > 900000) this.load();
   }
@@ -390,14 +412,18 @@ const FEED = new Feed();
 
 const fire = (node, type, detail) => node.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
 const motionOf = (config) => (["open", "off"].includes(config?.motion) ? config.motion : "always");
-const GROUPS = { pace: ["pace", 2], today: ["today", 2], fitness: ["fitness", 2], week: ["week", 2], graph: ["history", 8] };
+const GROUPS = { road: [["pace", "today"], 2], room: [["fitness"], 2], week: [["week"], 2], graph: [["history"], 8] };
 const EXPLAIN = {
-  pace: "Behind or ahead needs your own Xert app. This account uses a key and secret, so this card is hidden on the dashboard.",
   week: "The week needs your own Xert app. This account uses a key and secret, so this card is hidden on the dashboard.",
 };
 
+/** When a section's data was read, if that is too long ago. An account without some of it isn't behind. */
+function oldSince(section, updated, now) {
+  const [groups, hours] = GROUPS[section];
+  return groups.filter((g) => updated[g] && isStale(updated[g], now, hours)).map((g) => updated[g]).sort()[0];
+}
+
 function lastUpdated(iso) {
-  if (!iso) return "Not updated yet";
   const then = new Date(iso), sameDay = then.toDateString() === new Date().toDateString();
   const time = then.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   return `Last updated ${sameDay ? "" : `${then.toLocaleDateString([], { day: "numeric", month: "short" })}, `}${time}`;
@@ -461,6 +487,7 @@ class XertCard extends HTMLElement {
     this.watcher?.disconnect();
     this.ticker?.stop();
     this.ticker = null;
+    for (const thing of Object.values(this.live)) thing.stop();
   }
 
   /** Start moving what this card draws. */
@@ -471,7 +498,7 @@ class XertCard extends HTMLElement {
     this.ticker.start();
   }
 
-  /** A rider or bucket stays the same one when the card is drawn again. */
+  /** A scene stays the same one when the card is drawn again. */
   keep(name, make) {
     if (!this.live[name]) {
       this.live[name] = make();
@@ -502,14 +529,14 @@ class XertCard extends HTMLElement {
     const details = account && feed.details.get(account.prefix), now = Date.now();
     const able = account ? sectionsFor(account) : [];
     const sections = this.constructor.sections.filter((s) => able.includes(s));
-    const old = details ? sections.filter((s) => s !== "graph" || account.access !== "basic")
-      .filter((s) => isStale(details.updated[GROUPS[s][0]], now, GROUPS[s][1])) : [];
+    const old = details ? Object.fromEntries(sections.map((s) => [s, oldSince(s, details.updated, now)])) : {};
     const dark = !!this._hass.themes?.darkMode, first = core.firstWeekday(this._hass.locale);
-    const signature = JSON.stringify([feed.version, status, !!details, dark, first, this.preview, this.config, old]);
+    const light = this.constructor.moves && lightNow(this.config.light, this._hass.states["sun.sun"]?.attributes?.elevation, dark);
+    const signature = JSON.stringify([feed.version, status, !!details, dark, light, first, this.preview, this.config, old]);
     if (!force && signature === this.signature) return;
     this.signature = signature;
 
-    const ctx = { details, account, dark, first, config: this.config, ui: this.ui };
+    const ctx = { details, account, dark, light, first, config: this.config, ui: this.ui, sections: this.constructor.sections };
     const body = this.body(ctx, status, sections, old);
     this.show(!!body);
     this.watcher?.disconnect();
@@ -517,6 +544,11 @@ class XertCard extends HTMLElement {
     this.shadowRoot.innerHTML = body && `<style>${CSS}</style><ha-card style="--x-track:${p.track};--x-line-a:${p.lineA}">${body}</ha-card>`;
     if (!details) return;
     for (const s of sections) mount[s](this, this.shadowRoot, ctx);
+    for (const button of this.shadowRoot.querySelectorAll("[data-entity]")) {
+      button.addEventListener("click", () => {
+        if (button.dataset.entity) fire(this, "hass-more-info", { entityId: button.dataset.entity });
+      });
+    }
     this.ticker?.refresh();
   }
 
@@ -529,9 +561,9 @@ class XertCard extends HTMLElement {
     if (!details) return note("Reading from Xert…");
     const who = this.feed.accounts.length > 1 ? `<div class="who">${esc(account.name)}</div>` : "";
     const ctx = { details, account, ...rest };
-    const parts = sections.map((s) => {
-      const faded = old.includes(s) && details.updated[GROUPS[s][0]];
-      return `<section>${faded ? note(lastUpdated(faded)) : ""}<div${faded ? ' class="stale"' : ""}>${html[s](ctx)}</div></section>`;
+    const parts = sections.map((s, i) => {
+      const faded = old[s];
+      return `<section${!faded && (i || !who) ? ' class="flush"' : ""}>${faded ? note(lastUpdated(faded)) : ""}<div${faded ? ' class="stale"' : ""}>${html[s](ctx)}</div></section>`;
     });
     return `${who}${parts.join("")}${this.constructor.sections.length > 1 ? '<div class="source">Data from Xert</div>' : ""}`;
   }
@@ -546,7 +578,7 @@ class XertCard extends HTMLElement {
 
 // ---------- the editor ----------
 
-const LABELS = { account: "Account", motion: "Motion", range: "Graph shows" };
+const LABELS = { account: "Account", light: "Light", motion: "Motion", range: "Graph shows" };
 const choice = (name, options) => ({
   name, selector: { select: { mode: "dropdown", options: options.map(([value, label]) => ({ value: String(value), label })) } },
 });
@@ -556,6 +588,7 @@ export function editorSchema(type, accounts) {
   const card = customElements.get(type);
   return [
     accounts.length > 1 && choice("account", accounts.map((a) => [a.prefix, a.name])),
+    card?.moves && choice("light", [["sun", "Follows the sun"], ["day", "Day"], ["dusk", "Dusk"], ["night", "Night"]]),
     card?.moves && choice("motion", [["always", "Always"], ["open", "Only when opened"], ["off", "Off"]]),
     card?.sections.includes("graph") && choice("range", RANGES),
   ].filter(Boolean);
@@ -583,9 +616,10 @@ class XertCardEditor extends HTMLElement {
       this.form = document.createElement("ha-form");
       this.form.computeLabel = (field) => LABELS[field.name];
       this.form.addEventListener("value-changed", (e) => {
-        const { account, motion, range } = e.detail.value, config = { ...this.config };
+        const { account, light, motion, range } = e.detail.value, config = { ...this.config };
         for (const key of Object.keys(LABELS)) delete config[key];
         if (account && account !== this.accounts?.[0]?.prefix) config.account = account;
+        if (light && light !== "sun") config.light = light;
         if (motion && motion !== "always") config.motion = motion;
         if (range && Number(range) !== 90) config.range = Number(range);
         this.config = config;
@@ -597,6 +631,7 @@ class XertCardEditor extends HTMLElement {
     this.form.schema = editorSchema(String(this.config.type || "").replace("custom:", ""), accounts);
     this.form.data = {
       account: this.config.account || accounts[0]?.prefix,
+      light: core.LIGHTS.includes(this.config.light) ? this.config.light : "sun",
       motion: motionOf(this.config),
       range: String(this.config.range || 90),
     };
@@ -606,14 +641,14 @@ class XertCardEditor extends HTMLElement {
 // ---------- registration ----------
 
 const CARDS = [
-  { type: "pace-rider-card", name: "everything", size: 22, moves: true, sections: ["pace", "today", "fitness", "week", "graph"],
-    description: "Pace, today, fitness, the week and graphs in one card." },
-  { type: "pace-rider-pace-card", name: "behind or ahead", size: 4, moves: true, sections: ["pace"],
-    description: "You on the road against the pace rider." },
-  { type: "pace-rider-today-card", name: "today", size: 6, moves: true, sections: ["today"],
-    description: "Today's low, high and peak load as buckets, and what to ride." },
-  { type: "pace-rider-fitness-card", name: "fitness", size: 3, moves: false, sections: ["fitness"],
-    description: "Threshold, high intensity, peak power and Xert's status." },
+  { type: "pace-rider-card", name: "everything", size: 40, moves: true, sections: ["road", "room", "week", "graph"],
+    description: "The road, the training room, the week and graphs in one card." },
+  { type: "pace-rider-pace-card", name: "road", size: 13, moves: true, sections: ["road"],
+    description: "You on the road against the pace rider, today's load in three tanks, and what to ride." },
+  // The road shows today's load too. This one stays for dashboards that have it.
+  { type: "pace-rider-today-card", size: 13, moves: true, sections: ["road"] },
+  { type: "pace-rider-fitness-card", name: "training room", size: 14, moves: true, sections: ["room"],
+    description: "Threshold, high intensity and peak power, your best power, and a medal for a breakthrough." },
   { type: "pace-rider-graph-card", name: "graphs", size: 11, moves: false, sections: ["graph"],
     description: "Fitness, load and form over a month, three months or a year." },
   { type: "pace-rider-week-card", name: "week", size: 4, moves: false, sections: ["week"],
@@ -630,7 +665,7 @@ for (const { type, name, size, moves, sections, description } of CARDS) {
     static moves = moves;
     static sections = sections;
   });
-  if (!window.customCards.some((c) => c.type === type)) {
+  if (name && !window.customCards.some((c) => c.type === type)) {
     window.customCards.push({ type, name: `Pace Rider: ${name} (works with Xert)`, description, preview: true, documentationURL: DOCS });
   }
 }
