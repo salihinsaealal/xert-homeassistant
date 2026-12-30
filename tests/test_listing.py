@@ -61,15 +61,15 @@ def test_every_plain_section_hides_when_missing():
     for block in blocks:
         (condition,) = block["visibility"]
         assert condition["condition"] == "state"
-        assert condition["state_not"] == "unavailable"
+        assert condition["state_not"] == ["unavailable", "unknown"]
         assert condition["entity"].startswith("sensor.pace_rider_")
 
 
-def test_plain_gauges_hide_without_a_number():
-    gauges = [node for node in walk(yaml.safe_load(read("dashboard/plain.yaml"))) if node.get("type") == "gauge"]
-    assert len(gauges) == 2
-    for gauge in gauges:
-        assert gauge["visibility"][0]["state_not"] == ["unavailable", "unknown"]
+def test_plain_cards_hide_without_a_value():
+    """Home Assistant takes an entity that isn't there for "unknown", not for "unavailable"."""
+    conditions = [node for node in walk(yaml.safe_load(read("dashboard/plain.yaml"))) if "state_not" in node]
+    assert len(conditions) > 5
+    assert all(condition["state_not"] == ["unavailable", "unknown"] for condition in conditions)
 
 
 def test_cards_yaml_uses_our_cards():

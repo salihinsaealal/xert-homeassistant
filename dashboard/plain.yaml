@@ -12,7 +12,7 @@
   visibility:
     - condition: state
       entity: sensor.pace_rider_pace_state
-      state_not: unavailable
+      state_not: [unavailable, unknown]
   cards:
     - type: heading
       heading: Behind or ahead
@@ -48,14 +48,14 @@
       visibility:
         - condition: state
           entity: sensor.pace_rider_pace_plan_outlook
-          state_not: unavailable
+          state_not: [unavailable, unknown]
 
 # ---------- Today ----------
 - type: vertical-stack
   visibility:
     - condition: state
       entity: sensor.pace_rider_today_target
-      state_not: unavailable
+      state_not: [unavailable, unknown]
   cards:
     - type: heading
       heading: Today's load
@@ -97,7 +97,7 @@
   visibility:
     - condition: state
       entity: sensor.pace_rider_fitness_threshold_power
-      state_not: unavailable
+      state_not: [unavailable, unknown]
   cards:
     - type: heading
       heading: Fitness
@@ -125,14 +125,14 @@
       visibility:
         - condition: state
           entity: sensor.pace_rider_fitness_recovery_time
-          state_not: unavailable
+          state_not: [unavailable, unknown]
 
 # ---------- Graphs (full access shows the past from the first day) ----------
 - type: vertical-stack
   visibility:
     - condition: state
       entity: sensor.pace_rider_fitness_training_load
-      state_not: unavailable
+      state_not: [unavailable, unknown]
   cards:
     - type: heading
       heading: Progress
@@ -169,14 +169,14 @@
       visibility:
         - condition: state
           entity: sensor.pace_rider_fitness_recovery_load
-          state_not: unavailable
+          state_not: [unavailable, unknown]
 
 # ---------- This week (needs your own Xert app) ----------
 - type: vertical-stack
   visibility:
     - condition: state
       entity: sensor.pace_rider_today_week_done
-      state_not: unavailable
+      state_not: [unavailable, unknown]
   cards:
     - type: heading
       heading: This week, from Monday

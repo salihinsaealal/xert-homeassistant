@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 1. Delete your accounts under Settings, Devices & services, Pace Rider.
 2. Remove Pace Rider in the Marketplace or HACS, and restart.
-3. Install it again, and restart.
-4. Add it, and sign in to Xert again.
+3. Install it again, version 4 or newer, and restart.
+4. Add it, and sign in to Xert again. Add more accounts in the same order as before.
 5. Change `sensor.xert_` to `sensor.pace_rider_` in dashboards and automations, and `custom:xert-` to `custom:pace-rider-`.
 
 Version 3.0.0 keeps working until you do. The [upgrade guide](UPGRADE_GUIDE.md) says what you keep and lists every new name.
@@ -21,6 +21,10 @@ Version 3.0.0 keeps working until you do. The [upgrade guide](UPGRADE_GUIDE.md) 
 
 - The internal name is `pace_rider` instead of `xert`: sensors, the button, the action, statistics, devices, cards and files. Xert's rules don't allow its name in other products.
 - Signing in asks Xert for one permission less. Workouts were never read with it.
+
+### Fixed
+
+- The dashboard with Home Assistant's own cards hides what your account has no data for. Some parts said "Entity not found".
 
 ### Removed
 
