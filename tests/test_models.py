@@ -262,3 +262,49 @@ def test_missing_optional_fields_are_none(reply):
 def test_text_where_a_number_should_be_is_none():
     assert m.parse_fitness({"weight": "n/a"}, {"stars": True}).weight is None
     assert m.parse_fitness({}, {"stars": True}).stars is None
+
+
+# Performance
+
+
+def performance(**changes):
+    parts = {
+        "breakthroughs": fixture("breakthroughs"),
+        "curve": fixture("power_curve"),
+        "ride_curve": fixture("power_curve"),
+        "analysis": fixture("analysis"),
+    } | changes
+    ride = parts.pop("ride", m.parse_rides(fixture("activity"))[0])
+    return m.parse_performance(ride, **parts)
+
+
+def test_performance():
+    found = performance()
+    ride = found.last_ride
+    assert (ride.name, ride.day, ride.xss, ride.rating) == ("Lunch ride", date(2026, 12, 23), 54, "Moderate")
+    assert (ride.deep, ride.limit, ride.time, ride.power) == (0.58, False, 1440, 412)
+    assert found.medal == "silver"
+    assert found.curve[0] == (5, 902)
+    assert len(found.curve) == len(found.ride_curve) == 8
+    assert found.new_best == (300, 326)  # Three minutes was a new best too. Five says more.
+
+
+def test_performance_when_all_is_missing():
+    assert performance(ride=None, breakthroughs={}, curve={}, ride_curve={}, analysis={}) == m.Performance()
+    ride = performance(breakthroughs={}, curve={}, ride_curve={}, analysis={}).last_ride
+    assert (ride.name, ride.rating, ride.deep, ride.limit) == ("Lunch ride", None, None, False)
+
+
+def test_performance_with_odd_values():
+    odd = [
+        {"duration": None, "power": 5},
+        {"duration": 60, "power": "x"},
+        {"duration": 0, "power": 9},
+        "no",
+        {"duration": 60, "power": 400},
+    ]
+    found = performance(curve={"best": odd}, analysis={"breakthrough": {"happened": True, "at": {"energy_used": 1.3}}})
+    assert found.curve == ((60, 400),)
+    assert found.new_best is None
+    assert (found.last_ride.deep, found.last_ride.limit) == (1.0, True)
+    assert performance(analysis={"breakthrough": {"at": None}, "dose": None}).last_ride.deep is None

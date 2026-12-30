@@ -126,6 +126,35 @@ class Ride:
 
 
 @dataclass(frozen=True)
+class LastRide:
+    """How the newest ride went. `deep` is the share of the high intensity energy used, 0 to 1."""
+
+    name: str
+    day: date | None = None
+    xss: float | None = None
+    rating: str | None = None
+    deep: float | None = None
+    limit: bool = False
+    time: float | None = None
+    power: float | None = None
+
+
+# Best power: seconds and watts.
+type Curve = tuple[tuple[int, float], ...]
+
+
+@dataclass(frozen=True)
+class Performance:
+    """What the rides show. Any part can be missing."""
+
+    last_ride: LastRide | None = None
+    medal: str | None = None
+    curve: Curve = ()
+    ride_curve: Curve = ()
+    new_best: tuple[int, float] | None = None
+
+
+@dataclass(frozen=True)
 class Point:
     """Fitness after a ride, or as a plan foresees it."""
 
@@ -401,6 +430,61 @@ def parse_history(reply: Mapping[str, Any], tz: tzinfo = UTC) -> tuple[Point, ..
         )
         points.append((moment, point))
     return tuple(point for _, point in sorted(points, key=lambda pair: pair[0]))
+
+
+# Performance
+
+BEST_NEAR = 300  # With several new bests, the one nearest to five minutes is shown.
+
+
+def _best(reply: Mapping[str, Any]) -> list[tuple[int, float, str | None]]:
+    """Read fitness/power-curve: seconds, watts, and the ride it came from. Shortest first."""
+    best = []
+    for item in _items(reply.get("best")):
+        seconds, power = _number(item.get("duration")), _number(item.get("power"))
+        if seconds and power and seconds > 0 and power > 0:
+            best.append((int(seconds), power, _text(_map(item.get("activity")).get("path"))))
+    return sorted(best, key=lambda point: point[0])
+
+
+def parse_performance(
+    ride: Ride | None,
+    breakthroughs: Mapping[str, Any],
+    curve: Mapping[str, Any],
+    ride_curve: Mapping[str, Any],
+    analysis: Mapping[str, Any],
+    tz: tzinfo = UTC,
+) -> Performance:
+    """Read what the newest ride and the last 90 days show. A call without an answer is an empty mapping."""
+    last = None
+    if ride:
+        found = _map(analysis.get("breakthrough"))
+        at = _map(found.get("at"))
+        deep = _number(at.get("energy_used"))
+        last = LastRide(
+            name=ride.name,
+            day=ride.start.astimezone(tz).date() if ride.start else None,
+            xss=ride.xss,
+            rating=_text(_map(analysis.get("dose")).get("rating")),
+            deep=None if deep is None else max(0.0, min(1.0, deep)),
+            limit=found.get("happened") is True,
+            time=_number(at.get("time")),
+            power=_number(at.get("power")),
+        )
+    best = _best(curve)
+    new = [(seconds, power) for seconds, power, path in best if ride and ride.path and path == ride.path]
+    medals = [
+        (moment, _text(item.get("medal")))
+        for item in _items(breakthroughs.get("breakthroughs"))
+        if (moment := _time(item.get("start_date")))
+    ]
+    return Performance(
+        last_ride=last,
+        medal=max(medals, key=lambda pair: pair[0])[1] if medals else None,
+        curve=tuple((seconds, power) for seconds, power, _ in best),
+        ride_curve=tuple((seconds, power) for seconds, power, _ in _best(ride_curve)),
+        new_best=min(new, key=lambda point: abs(math.log(point[0] / BEST_NEAR))) if new else None,
+    )
 
 
 # Basic access

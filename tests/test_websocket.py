@@ -58,7 +58,7 @@ async def test_details(hass, aioclient_mock, hass_ws_client):
         ("2026-12-25", True, 268.9),
     ]
     assert details["breakthroughs"] == ["2026-12-01"]
-    assert set(details["updated"]) == {"fitness", "today", "pace", "week", "rides", "history"}
+    assert set(details["updated"]) == {"fitness", "today", "pace", "week", "rides", "history", "performance"}
 
 
 async def test_graphs_reach_today_without_a_ride(hass, aioclient_mock, hass_ws_client, freezer):
@@ -171,3 +171,19 @@ async def test_xerts_day_can_be_ahead(hass, aioclient_mock, hass_ws_client, free
     details = (await ask(client, "details", prefix="pace_rider"))["result"]
     assert (details["today_date"], details["today"]["day"]) == ("2026-12-22", "2026-12-23")
     assert hass.states.get("sensor.pace_rider_today_target").state == "92.0"
+
+
+async def test_details_hold_the_performance(hass, aioclient_mock, hass_ws_client):
+    mock_xert(aioclient_mock)
+    await set_up(hass, full_entry())
+    found = (await ask(await hass_ws_client(hass), "details", prefix="pace_rider"))["result"]["performance"]
+    assert found["last_ride"]["day"] == "2026-12-23"
+    assert found["new_best"] == [300, 326]
+    assert found["curve"][0] == [5, 902]
+    assert "path" not in str(found)
+
+
+async def test_details_without_performance_on_basic_access(hass, aioclient_mock, hass_ws_client):
+    mock_xert(aioclient_mock)
+    await set_up(hass, basic_entry())
+    assert (await ask(await hass_ws_client(hass), "details", prefix="pace_rider"))["result"]["performance"] is None

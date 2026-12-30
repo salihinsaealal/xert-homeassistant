@@ -76,6 +76,9 @@ REPLIES = {
     "activity": "activity",
     "fitness/history": "history",
     "training_info": "training_info",
+    "fitness/breakthroughs": "breakthroughs",
+    "fitness/power-curve": "power_curve",
+    "activity/ride3/analysis": "analysis",
 }
 ERRORS = {
     401: "invalid_token",
@@ -90,7 +93,7 @@ def mock_xert(aioclient_mock, everything=None, **changes):
     """Answer every endpoint. A change is a reply, or a status for its usual error; "/" is "__"."""
     aioclient_mock.clear_requests()
     for path, name in REPLIES.items():
-        reply = changes.get(path.replace("/", "__"), everything or fixture(name))
+        reply = changes.get(path.replace("/", "__").replace("-", "_"), everything or fixture(name))
         if isinstance(reply, int):
             reply = (reply, {"error": ERRORS[reply], "message": "why"})
         status, body = reply if isinstance(reply, tuple) else (200, reply)

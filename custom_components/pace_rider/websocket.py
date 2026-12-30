@@ -104,6 +104,7 @@ def ws_details(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
             "week": [_plain(day) for day in data.get("week") or ()],
             "history": history,
             "breakthroughs": breakthroughs,
+            "performance": _plain(data["performance"]) if data.get("performance") else None,
         },
     )
 

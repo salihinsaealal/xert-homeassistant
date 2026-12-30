@@ -1,0 +1,34 @@
+{
+ "from": "2026-09-24",
+ "to": "2026-12-23",
+ "breakthroughs": [
+  {
+   "path": "bt1",
+   "name": "Hill repeats",
+   "start_date": "2026-12-01T06:00:00+00:00",
+   "medal": "silver",
+   "signature_before": {
+    "ltp": 210,
+    "ftp": 262,
+    "hie": 22.1,
+    "pp": 1080
+   },
+   "signature_after": {
+    "ltp": 210,
+    "ftp": 266,
+    "hie": 22.1,
+    "pp": 1080
+   },
+   "change": {
+    "ltp": 210,
+    "ftp": 4,
+    "hie": 22.1,
+    "pp": 1080
+   },
+   "at": {
+    "power": 412,
+    "mpa": 405
+   }
+  }
+ ]
+}

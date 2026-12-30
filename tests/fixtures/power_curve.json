@@ -1,0 +1,81 @@
+{
+ "from": "2026-09-24",
+ "to": "2026-12-23",
+ "best": [
+  {
+   "duration": 5,
+   "power": 902,
+   "activity": {
+    "path": "bt1",
+    "name": "Ride",
+    "start_date": "2026-12-23T11:30:00+00:00"
+   }
+  },
+  {
+   "duration": 15,
+   "power": 731,
+   "activity": {
+    "path": "bt1",
+    "name": "Ride",
+    "start_date": "2026-12-23T11:30:00+00:00"
+   }
+  },
+  {
+   "duration": 30,
+   "power": 585,
+   "activity": {
+    "path": "bt1",
+    "name": "Ride",
+    "start_date": "2026-12-23T11:30:00+00:00"
+   }
+  },
+  {
+   "duration": 60,
+   "power": 462,
+   "activity": {
+    "path": "bt1",
+    "name": "Ride",
+    "start_date": "2026-12-23T11:30:00+00:00"
+   }
+  },
+  {
+   "duration": 180,
+   "power": 345,
+   "activity": {
+    "path": "ride3",
+    "name": "Ride",
+    "start_date": "2026-12-23T11:30:00+00:00"
+   }
+  },
+  {
+   "duration": 300,
+   "power": 326,
+   "activity": {
+    "path": "ride3",
+    "name": "Ride",
+    "start_date": "2026-12-23T11:30:00+00:00"
+   }
+  },
+  {
+   "duration": 600,
+   "power": 285,
+   "activity": {
+    "path": "bt1",
+    "name": "Ride",
+    "start_date": "2026-12-23T11:30:00+00:00"
+   }
+  },
+  {
+   "duration": 1200,
+   "power": 272,
+   "activity": {
+    "path": "bt1",
+    "name": "Ride",
+    "start_date": "2026-12-23T11:30:00+00:00"
+   }
+  }
+ ],
+ "rides": 40,
+ "without_curve": 0,
+ "data_use_notice": null
+}

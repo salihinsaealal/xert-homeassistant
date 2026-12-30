@@ -8,6 +8,7 @@ import time
 from collections.abc import Awaitable, Callable, Mapping
 from datetime import date, datetime, timedelta
 from typing import Any
+from urllib.parse import quote
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -21,7 +22,9 @@ from .history import HistoryStore, async_import, fitness_point
 from .models import (
     Fitness,
     Pace,
+    Performance,
     Point,
+    Ride,
     Today,
     parse_basic,
     parse_basic_loads,
@@ -29,6 +32,7 @@ from .models import (
     parse_history,
     parse_load_done,
     parse_pacer,
+    parse_performance,
     parse_plan,
     parse_rides,
     parse_today,
@@ -48,6 +52,8 @@ PLANNED_DAYS = 30
 LOAD_DAYS = 30
 RIDE_DAYS = 29  # With tomorrow, for riders ahead of UTC, this is the 31 days Xert allows.
 SUGGESTIONS = 5
+CURVE_DAYS = 90
+CURVE_SECONDS = "5,15,30,60,180,300,600,1200,2400,3600"
 BASIC_SHARED_SECONDS = 300
 
 type XertConfigEntry = ConfigEntry[XertHub]
@@ -127,6 +133,8 @@ class XertHub:
         self._program: Mapping[str, Any] = {}
         self._sport: str | None = None
         self._newest_ride: str | None = None
+        self._ride: Ride | None = None
+        self._parts: dict[str, Mapping[str, Any]] = {}
         self._basic_lock = asyncio.Lock()
         self._basic_at: float | None = None
         self._basic_result: tuple[dict[str, Any], dict[str, Any]] | XertError | None = None
@@ -142,6 +150,7 @@ class XertHub:
             self._add("week", MEDIUM, self._week, ())
             self._add("rides", MEDIUM, self._rides, ())
             self._add("history", LONG, self._history, ())
+            self._add("performance", LONG, self._performance, Performance())
 
     def _add[T](self, group: str, interval: timedelta, fetch: Callable[[], Awaitable[T]], empty: T) -> None:
         self.groups[group] = GroupCoordinator(self, group, interval, fetch, empty)
@@ -170,8 +179,9 @@ class XertHub:
         for group in self.groups.values():
             # HA only polls for listeners, and cards aren't listeners.
             self.entry.async_on_unload(group.async_add_listener(lambda: None))
-        if history := self.groups.get("history"):
-            self.entry.async_create_background_task(self.hass, history.async_refresh(), f"{DOMAIN} history")
+        for name in ("history", "performance"):
+            if group := self.groups.get(name):
+                self.entry.async_create_background_task(self.hass, group.async_refresh(), f"{DOMAIN} {name}")
 
     async def async_refresh_all(self) -> None:
         """Read everything now."""
@@ -219,10 +229,12 @@ class XertHub:
         )
         newest = rides[0].path if rides else None
         if self.groups["rides"].last_success and newest != self._newest_ride:
-            self.entry.async_create_background_task(
-                self.hass, self.groups["history"].async_request_refresh(), f"{DOMAIN} history after a ride"
-            )
+            for name in ("history", "performance"):
+                self.entry.async_create_background_task(
+                    self.hass, self.groups[name].async_request_refresh(), f"{DOMAIN} {name} after a ride"
+                )
         self._newest_ride = newest
+        self._ride = rides[0] if rides else None
         return rides
 
     async def _history(self) -> tuple[Point, ...]:
@@ -239,6 +251,42 @@ class XertHub:
         changed |= await self.store.async_merge_load_done(parse_load_done(targets))
         self._import(changed)
         return (*points, *(point for point in parse_history(planned, zone) if point.planned))
+
+    async def _performance(self) -> Performance:
+        """Four calls. Each may fail alone, and then keeps what it said last."""
+        today, zone = self._date(), dt_util.get_default_time_zone()
+        ride = self._ride
+        calls: dict[str, tuple[str, dict[str, str]]] = {
+            "breakthroughs": ("fitness/breakthroughs", _period(today, CURVE_DAYS, 0)),
+            "curve": ("fitness/power-curve", {**_period(today, CURVE_DAYS, 0), "durations": CURVE_SECONDS}),
+        }
+        if ride and ride.start:
+            day = _period(ride.start.astimezone(zone).date(), 0, 0)
+            calls["ride_curve"] = ("fitness/power-curve", {**day, "durations": CURVE_SECONDS})
+        if ride and ride.path:
+            calls["analysis"] = (f"activity/{quote(ride.path, safe='')}/analysis", {})
+        replies = await asyncio.gather(
+            *(self._client.get(path, **params) for path, params in calls.values()), return_exceptions=True
+        )
+        about = ride.path if ride else None
+        if self._parts.get("ride") != {"path": about}:
+            self._parts = {k: v for k, v in self._parts.items() if k not in ("ride_curve", "analysis")}
+            self._parts["ride"] = {"path": about}
+        failed: list[XertError] = []
+        for name, reply in zip(calls, replies, strict=True):
+            if isinstance(reply, XertScopeError | XertNoData):
+                self._parts[name] = {}  # Not for this account. That is no reason to sign in again.
+            elif isinstance(reply, XertError):
+                failed.append(reply)
+            elif isinstance(reply, BaseException):
+                raise reply
+            else:
+                self._parts[name] = reply
+        for error in failed:
+            if isinstance(error, XertAuthError) or len(failed) == len(calls):
+                raise error
+        parts = (self._parts.get(name, {}) for name in ("breakthroughs", "curve", "ride_curve", "analysis"))
+        return parse_performance(ride, *parts, zone)
 
     async def _get_or_nothing(self, path: str, **params: str) -> dict[str, Any]:
         """One part without data, such as planned training without a plan, says nothing about the others."""

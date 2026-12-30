@@ -1,0 +1,23 @@
+{
+ "activity": {
+  "path": "ride3",
+  "name": "Lunch ride",
+  "start_date": "2026-12-23T11:30:00+00:00",
+  "duration": 3600
+ },
+ "dose": {
+  "xss": 54,
+  "difficulty": 60,
+  "rating": "Moderate"
+ },
+ "breakthrough": {
+  "happened": false,
+  "medal": null,
+  "at": {
+   "time": 1440,
+   "power": 412,
+   "mpa": 520,
+   "energy_used": 0.58
+  }
+ }
+}

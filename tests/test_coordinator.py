@@ -5,7 +5,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
-from custom_components.pace_rider.const import DOMAIN
+from custom_components.pace_rider.const import API_URL, DOMAIN
 from custom_components.pace_rider.models import Pace
 
 from .common import TOKEN_URL, basic_entry, fixture, full_entry, mock_xert, pass_time, requests, set_up, token
@@ -35,7 +35,7 @@ async def test_loads_every_group(hass, aioclient_mock):
     await set_up(hass, entry)
     hub = entry.runtime_data
     assert entry.state is ConfigEntryState.LOADED
-    assert list(hub.groups) == ["fitness", "today", "pace", "week", "rides", "history"]
+    assert list(hub.groups) == ["fitness", "today", "pace", "week", "rides", "history", "performance"]
     assert all(group.last_update_success for group in hub.groups.values())
     assert hub.groups["pace"].data.state == "behind"
     assert len(hub.groups["week"].data) == 15
@@ -259,3 +259,68 @@ async def test_unload_stops_asking(hass, aioclient_mock, freezer):
     aioclient_mock.mock_calls.clear()
     await pass_time(hass, freezer, hours=7)
     assert not aioclient_mock.mock_calls
+
+
+# Performance
+
+
+async def test_performance_asks_about_the_newest_ride(hass, aioclient_mock):
+    mock_xert(aioclient_mock)
+    entry = full_entry()
+    await set_up(hass, entry)
+    found = entry.runtime_data.groups["performance"].data
+    assert (found.last_ride.name, found.last_ride.deep, found.new_best) == ("Lunch ride", 0.58, (300, 326))
+    long, short = (dict(call[1].query) for call in requests(aioclient_mock, "fitness/power-curve"))
+    assert long["durations"] == short["durations"]
+    assert short["from"] == short["to"]
+    assert long["from"] < long["to"]
+
+
+async def test_performance_without_permission_never_asks_to_sign_in(hass, aioclient_mock):
+    no = (403, {"error": "insufficient_scope", "message": "why"})
+    mock_xert(aioclient_mock, fitness__power_curve=no, activity__ride3__analysis=no, fitness__breakthroughs=no)
+    entry = full_entry()
+    await set_up(hass, entry)
+    group = entry.runtime_data.groups["performance"]
+    assert group.last_update_success
+    assert group.data.last_ride.name == "Lunch ride"
+    assert (group.data.curve, group.data.last_ride.deep) == ((), None)
+    assert not hass.config_entries.flow.async_progress()
+
+
+async def test_performance_part_that_fails_keeps_its_last_value(hass, aioclient_mock):
+    mock_xert(aioclient_mock)
+    entry = full_entry()
+    await set_up(hass, entry)
+    group = entry.runtime_data.groups["performance"]
+    mock_xert(aioclient_mock, fitness__power_curve=500)
+    await group.async_refresh()
+    assert group.last_update_success
+    assert group.data.curve[0] == (5, 902)
+    mock_xert(aioclient_mock, everything=500)
+    await group.async_refresh()
+    assert group.last_error == "server_error"
+    assert group.data.curve[0] == (5, 902)
+
+
+async def test_performance_of_another_ride_isnt_kept(hass, aioclient_mock):
+    mock_xert(aioclient_mock)
+    entry = full_entry()
+    await set_up(hass, entry)
+    hub = entry.runtime_data
+    newer = fixture("activity")
+    newer["activities"][0] |= {"path": "ride9", "name": "Evening ride"}
+    mock_xert(aioclient_mock, activity=newer)
+    aioclient_mock.get(f"{API_URL}activity/ride9/analysis", status=500, json={"error": "server_error"})
+    await hub.groups["rides"].async_refresh()
+    await hub.groups["performance"].async_refresh()
+    ride = hub.groups["performance"].data.last_ride
+    assert (ride.name, ride.deep, ride.rating) == ("Evening ride", None, None)
+
+
+async def test_performance_without_a_ride(hass, aioclient_mock):
+    mock_xert(aioclient_mock, activity={"activities": []})
+    entry = full_entry()
+    await set_up(hass, entry)
+    assert entry.runtime_data.groups["performance"].data.last_ride is None
+    assert len(requests(aioclient_mock, "fitness/power-curve")) == 1
