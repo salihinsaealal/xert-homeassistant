@@ -37,7 +37,9 @@ export class Pictures {
     const fetch = (again) => {
       const img = new Image();
       img.src = new URL(`./pictures/${key}.avif?v=${PICTURES}${again}`, import.meta.url).href;
-      return img.decode().then(() => img);
+      return img.decode().catch((error) => {
+        if (!img.complete || !img.naturalWidth) throw error; // decode() can refuse a picture that is there.
+      }).then(() => img);
     };
     try {
       // A proxy can keep a "not found" from while Home Assistant started, so the second try has its own address.

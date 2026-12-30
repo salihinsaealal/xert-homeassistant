@@ -145,6 +145,19 @@ test("a picture that failed is asked for again, less and less often", async (t) 
   }
 });
 
+test("a picture that loaded is used, even when decode() refuses it", async () => {
+  globalThis.document = { createElement: () => fake() };
+  globalThis.Image = class { complete = true; naturalWidth = 10; decode() { return Promise.reject(new Error("busy")); } };
+  try {
+    const picture = new Pictures().get("block", "day");
+    await new Promise((done) => setTimeout(done, 60));
+    assert.deepEqual([picture.ok, picture.bad], [true, false]);
+  } finally {
+    delete globalThis.Image;
+    delete globalThis.document;
+  }
+});
+
 test("without its picture the scene is only words, and nothing breaks", () => {
   for (const [Kind, factsOf, states] of SCENES) {
     const [details] = Object.values(states), probe = new Kind(place(390), fakePictures());
