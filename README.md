@@ -29,7 +29,7 @@ Needs Home Assistant 2026.2 or newer.
 
 By hand: copy `custom_components/pace_rider` into your `config/custom_components` folder and restart.
 
-Coming from version 2? Read the [upgrade guide](UPGRADE_GUIDE.md).
+**Coming from version 3 or older?** Version 4 is set up as a new integration. Follow the [upgrade guide](UPGRADE_GUIDE.md) before you update.
 
 ## Connect your Xert account
 
@@ -58,7 +58,7 @@ You can add more accounts the same way, for example one for each rider at home.
 
 ## Cards
 
-The cards come with the integration, with nothing else to install. Edit a dashboard, choose **Add card** and search for **Xert**. If they don't show up right after installing, reload the page.
+The cards come with the integration, with nothing else to install. Edit a dashboard, choose **Add card** and search for **Pace Rider**. If they don't show up right after installing, reload the page.
 
 | Card | Shows |
 |---|---|
@@ -73,7 +73,7 @@ Every setting is in the card's editor:
 
 | Setting | Values | On |
 |---|---|---|
-| `account` | The account's prefix, such as `xert`. Only needed with more than one account | All cards |
+| `account` | The account's prefix, such as `pace_rider`. Only needed with more than one account | All cards |
 | `motion` | `always` (default), `open` (a few seconds when opened) or `off` | Pace, today, all in one |
 | `range` | `30`, `90` (default) or `365` days | Graph, all in one |
 
@@ -101,19 +101,19 @@ They can't show everything our cards do: the planned load for each day, other su
 
 ## Devices and sensors
 
-Each account gets a few devices, so the sensors stay easy to find. Your first account's entities start with `sensor.xert_`, later ones with `sensor.xert_<name>_`.
+Each account gets a few devices, so the sensors stay easy to find. Your first account's entities start with `sensor.pace_rider_`, later ones with `sensor.pace_rider_<name>_`.
 
 | Device | Sensors |
 |---|---|
-| **Xert** | Access, last update, and a refresh button. With a key and secret also sign-in expires (off by default) |
-| **Xert Fitness** | Status, stars, level, threshold power, lower threshold power, high intensity energy, peak power, weight, training load, recovery load, form (off by default), recovery time |
-| **Xert Today** | Target, done and left. Target and done for low, high and peak. This week done and planned, workout of the day, reason |
-| **Xert Pace** | State, and the difference in XSS and in hours. On a Forecast AI plan: state, plan day, completion and outlook |
-| **Xert Rides** | Last ride with its load and time, last breakthrough |
+| **Pace Rider** | Access, last update, and a refresh button. With a key and secret also sign-in expires (off by default) |
+| **Pace Rider Fitness** | Status, stars, level, threshold power, lower threshold power, high intensity energy, peak power, weight, training load, recovery load, form (off by default), recovery time |
+| **Pace Rider Today** | Target, done and left. Target and done for low, high and peak. This week done and planned, workout of the day, reason |
+| **Pace Rider Pace** | State, and the difference in XSS and in hours. On a Forecast AI plan: state, plan day, completion and outlook |
+| **Pace Rider Rides** | Last ride with its load and time, last breakthrough |
 
-History is also in Home Assistant's long-term statistics, under names such as `xert:xert_threshold_power` and `xert:xert_load_done`. You can use those in any statistics graph.
+History is also in Home Assistant's long-term statistics, under names such as `pace_rider:pace_rider_threshold_power` and `pace_rider:pace_rider_load_done`. You can use those in any statistics graph.
 
-Data is read every 15 to 30 minutes, and history every 6 hours and after a ride. The action `xert.refresh_data` and the refresh button read everything at once.
+Data is read every 15 to 30 minutes, and history every 6 hours and after a ride. The action `pace_rider.refresh_data` and the refresh button read everything at once.
 
 ## Privacy
 

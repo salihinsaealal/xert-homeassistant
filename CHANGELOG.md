@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0b1] - 2026-12-30
+
+**Breaking:** this version is set up as a new integration. Before you update:
+
+1. Delete your accounts under Settings, Devices & services, Pace Rider.
+2. Remove Pace Rider in the Marketplace or HACS, and restart.
+3. Install it again, and restart.
+4. Add it, and sign in to Xert again.
+5. Change `sensor.xert_` to `sensor.pace_rider_` in dashboards and automations, and `custom:xert-` to `custom:pace-rider-`.
+
+Version 3.0.0 keeps working until you do. The [upgrade guide](UPGRADE_GUIDE.md) says what you keep and lists every new name.
+
+### Changed
+
+- The internal name is `pace_rider` instead of `xert`: sensors, the button, the action, statistics, devices, cards and files. Xert's rules don't allow its name in other products.
+- Signing in asks Xert for one permission less. Workouts were never read with it.
+
+### Removed
+
+- The automatic upgrade from version 2.
+
+---
+
 ## [3.0.0] - 2026-12-25
 
 **Breaking:** version 2 no longer works, because Xert closed the shared sign-in it used. After updating, Home Assistant asks you to sign in again. Sensors and attributes have changed. See the [upgrade guide](UPGRADE_GUIDE.md).

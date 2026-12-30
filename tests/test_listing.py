@@ -164,3 +164,22 @@ def test_no_name_of_ours_says_xert():
     for path in shipped:
         if path.suffix in {".py", ".js", ".json", ".yaml"}:
             assert OLD_NAMES.findall(path.read_text(encoding="utf-8")) == [], path
+
+
+def test_upgrade_guide_covers_version_3():
+    guide = read("UPGRADE_GUIDE.md")
+    steps = re.search(r"## What to do\n\n(.+?)\n\n##", guide, re.DOTALL).group(1).splitlines()
+    assert [step[:2] for step in steps] == ["1.", "2.", "3.", "4.", "5."]
+    for card in CARDS:
+        assert f"| `custom:{card.replace('pace-rider-', 'xert-', 1)}` | `custom:{card}` |" in guide
+    for name in ("`pace_rider.refresh_data`", "`pace_rider:pace_rider_…`", "`button.pace_rider_refresh`"):
+        assert name in guide
+
+
+def test_readme_and_guide_name_only_entities_that_exist():
+    known = {entity_id("sensor", DOMAIN, device, key) for key, device in DEVICE_OF.items()}
+    known |= {statistic_id(DOMAIN, key) for key in STATISTICS}
+    for name in ("README.md", "UPGRADE_GUIDE.md"):
+        used = set(re.findall(r"`((?:sensor\.|pace_rider:)pace_rider_\w*[a-z])`", read(name)))
+        assert used and used <= known, name
+    assert OLD_NAMES.findall(read("README.md").replace("xert-homeassistant", "")) == []

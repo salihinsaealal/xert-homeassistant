@@ -1,7 +1,7 @@
 # A ready-made view with Pace Rider's own cards.
 #
 # Open a dashboard, choose "Edit", the three dots, "Raw configuration editor",
-# and paste this under "views:". Or add the cards one by one from the card picker: search "Xert".
+# and paste this under "views:". Or add the cards one by one from the card picker: search "Pace Rider".
 #
 # Cards show your first account. With more than one, choose the account in each card's settings.
 # A card your account has no data for hides itself.
