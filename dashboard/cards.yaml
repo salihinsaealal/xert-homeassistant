@@ -14,7 +14,6 @@
     - type: grid
       cards:
         - type: custom:pace-rider-pace-card
-        - type: custom:pace-rider-today-card
     - type: grid
       cards:
         - type: custom:pace-rider-fitness-card

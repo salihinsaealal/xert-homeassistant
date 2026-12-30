@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0b1] - 2026-12-31
+
+### Added
+
+- The road and the training room as moving 3D scenes, by day, dusk and night. They follow the sun at your home, or the light you choose in the card's settings.
+- The road has today's load in three glass tanks under it.
+- The training room shows threshold, high intensity and peak power against 30 days ago, your best power over 90 days, how deep your last ride went, and a medal and gold jersey after a breakthrough. Best power and ride depth need your own Xert app. No new sign-in is needed.
+
+### Changed
+
+- The pace card also shows today's load, so the today card isn't offered any more. One you already have still works and shows the road. If you have both, remove one.
+- Motion is smoother, and slows down by itself on slower devices.
+- The cards on basic access show the road too, with you riding alone.
+
+---
+
 ## [4.0.0b1] - 2026-12-30
 
 **Breaking:** this version is set up as a new integration. Before you update:

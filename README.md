@@ -5,15 +5,16 @@
 Your training load, fitness and pace in Home Assistant, from your own [Xert](https://www.xertonline.com/) account.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cards-dark.png">
-  <img src="docs/images/cards-light.png" alt="The cards with sample data: a rider ahead of the pace rider, today's load as three buckets, fitness, the week and graphs">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cards-dark.webp">
+  <img src="docs/images/cards-light.webp" alt="Two cards with sample data. A rider in gold is ahead of a grey pace rider on a block of road, with three water tanks for the day's load. In a training room, the rider sits on a smart trainer in front of a power graph, three lit tubes and a gold medal">
 </picture>
 
-*Sample data. On your dashboard, the riders pedal and the water moves.*
+*Sample data. On your dashboard, the riders pedal, the water moves, and day turns into night.*
 
 - **Behind or ahead:** you on the road against the pace rider, and by how many hours of riding.
 - **Today:** the low, high and peak load Xert suggests, what you've done, and a workout that fits.
-- **Fitness and graphs:** threshold, high intensity, peak power, load and form. With full access, up to 400 days are there from the first day.
+- **The training room:** how your threshold, high intensity and peak power change, your best power, how deep your last ride went, and a medal for a breakthrough.
+- **Graphs:** threshold, high intensity, peak power, load and form. With full access, up to 400 days are there from the first day.
 - **Read-only:** it never changes anything in Xert.
 
 Not made or endorsed by Xert. All training figures come from Xert.
@@ -39,7 +40,7 @@ Go to **Settings**, **Devices & services**, **Add integration**, and search for 
 |---|---|---|
 | Needs a Xert subscription or trial | Yes | No |
 | Fitness, today's target, workout of the day, rides | Yes | Yes |
-| Behind or ahead, the week, recovery, stars, suggestions | Yes | No |
+| Behind or ahead, the week, recovery, stars, suggestions, best power, how deep a ride went | Yes | No |
 | Graphs | Up to 400 days of history at once | Start empty and grow by one reading a day |
 
 ### Your own Xert app
@@ -62,34 +63,44 @@ The cards come with the integration, with nothing else to install. Edit a dashbo
 
 | Card | Shows |
 |---|---|
-| `custom:pace-rider-pace-card` | You against the pace rider |
-| `custom:pace-rider-today-card` | Three buckets for low, high and peak load, what is left, and what to ride |
-| `custom:pace-rider-fitness-card` | Threshold, high intensity, peak power, Xert's status, stars and recovery time |
+| `custom:pace-rider-pace-card` | The road: you against the pace rider, today's low, high and peak load in three tanks, what is left, and what to ride |
+| `custom:pace-rider-fitness-card` | The training room: threshold, high intensity and peak power against 30 days ago, best power, your last ride, breakthroughs, Xert's status and stars |
 | `custom:pace-rider-graph-card` | Fitness, load and form, over 30 days, 90 days or a year |
 | `custom:pace-rider-week-card` | Seven days, done against planned |
 | `custom:pace-rider-card` | All of these in one |
+
+`custom:pace-rider-today-card` from earlier versions still works and shows the road too. If you have both, you can remove one.
 
 Every setting is in the card's editor:
 
 | Setting | Values | On |
 |---|---|---|
 | `account` | The account's prefix, such as `pace_rider`. Only needed with more than one account | All cards |
-| `motion` | `always` (default), `open` (a few seconds when opened) or `off` | Pace, today, all in one |
+| `light` | `sun` (default: day, dusk and night as at your home), `day`, `dusk` or `night` | Road, training room, all in one |
+| `motion` | `always` (default), `open` (a few seconds when opened) or `off` | Road, training room, all in one |
 | `range` | `30`, `90` (default) or `365` days | Graph, all in one |
 
-Motion stops by itself when a card is off screen, and when your device asks for less motion.
+Motion stops by itself when a card is off screen, and when your device asks for less motion. A card loads about 1 to 2 MB of pictures for each light, once.
 
 A card your account has no data for hides itself. Figures more than two hours old are shown faded, with the time they were last updated.
 
 For a complete view to paste, see [dashboard/cards.yaml](dashboard/cards.yaml).
 
-### What the rider's colour means
+### The training room
+
+- **Tubes:** how high each value is within your own past year. The small arrow is where it was 30 days ago.
+- **Screen:** your best power for each length of time over 90 days, and that of your last ride day. Without your own Xert app, it shows your threshold.
+- **Medal and gold jersey:** for three days after a breakthrough.
+- **Light under the trainer:** blue after an easy ride, red after one that went to your limit.
+
+### What the rider's colour means on the road
 
 | | Colour | Pedalling |
 |---|---|---|
 | Behind | Red | 50 rpm |
 | On pace or slightly behind | Green | 90 rpm |
 | Ahead | Gold | 110 rpm |
+| No pace reading, or a key and secret | Grey, alone | 90 rpm |
 
 Normally this is Xert's own reading of your training pace. On a **Forecast AI** plan, Xert only says behind, slightly behind or on pace. There, this integration calls it **ahead** when you have done more than 110% of the load planned so far. That rule is ours, not Xert's.
 
@@ -113,7 +124,7 @@ Each account gets a few devices, so the sensors stay easy to find. Your first ac
 
 History is also in Home Assistant's long-term statistics, under names such as `pace_rider:pace_rider_threshold_power` and `pace_rider:pace_rider_load_done`. You can use those in any statistics graph.
 
-Data is read every 15 to 30 minutes, and history every 6 hours and after a ride. The action `pace_rider.refresh_data` and the refresh button read everything at once.
+Data is read every 15 to 30 minutes. History, best power and breakthroughs are read every 6 hours and after a ride. The action `pace_rider.refresh_data` and the refresh button read everything at once.
 
 ## Privacy
 

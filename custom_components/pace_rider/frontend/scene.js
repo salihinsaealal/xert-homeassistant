@@ -88,12 +88,16 @@ export class Scene {
     if (typeof ResizeObserver === "undefined") return;
     this.sizes = new ResizeObserver(() => this.fit());
     this.sizes.observe(this.el);
+    this.sight = new IntersectionObserver((entries) => { this.away = !entries[entries.length - 1].isIntersecting; });
+    this.sight.observe(this.el);
   }
 
   stop() {
     this.started = false;
     this.pictures.watchers.delete(this);
     this.sizes?.disconnect();
+    this.sight?.disconnect();
+    this.away = false;
   }
 
   update(facts, light) {
@@ -180,7 +184,7 @@ export class Scene {
     if (this.fade.t || this.ready(this.fade.light)) this.fade.t = Math.min(1, this.fade.t + dt / FADE_SECONDS);
     this.arrive();
     this.step(dt);
-    this.draw();
+    if (!this.away) this.draw(); // A long card can have one scene in view and the other not.
   }
 
   still() {

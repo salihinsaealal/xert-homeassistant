@@ -68,6 +68,17 @@ test("a slow frame doesn't throw the water about", () => {
   assert.ok(Math.abs(road.tanks.low.level - (50 / 80) * 0.94) < 0.001);
 });
 
+test("a scene out of view goes on without drawing", () => {
+  const road = new Road(place(900), fakePictures());
+  road.update(roadFacts(ROADS.behind), "day");
+  road.frame(1 / 60);
+  road.away = true;
+  const { calls } = road.pen, { way } = road;
+  road.frame(1 / 60);
+  assert.equal(road.pen.calls, calls);
+  assert.ok(road.way > way);
+});
+
 test("the light fades over, once the new pictures are there, and the old ones go", () => {
   const pictures = fakePictures(), road = new Road(place(900), pictures), { get } = pictures;
   road.update(roadFacts(ROADS.behind), "day");
