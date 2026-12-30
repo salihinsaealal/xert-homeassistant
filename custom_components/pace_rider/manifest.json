@@ -1,5 +1,5 @@
 {
-  "domain": "xert",
+  "domain": "pace_rider",
   "name": "Pace Rider (works with Xert)",
   "after_dependencies": ["lovelace"],
   "codeowners": ["@salihinsaealal"],

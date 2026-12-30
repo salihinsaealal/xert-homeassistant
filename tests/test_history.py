@@ -9,8 +9,8 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.components.recorder.common import async_wait_recording_done
 
-from custom_components.xert.const import DOMAIN
-from custom_components.xert.history import HistoryStore, async_daily_check, statistic_id
+from custom_components.pace_rider.const import DOMAIN
+from custom_components.pace_rider.history import HistoryStore, async_daily_check, statistic_id
 
 from .common import TOKEN_URL, basic_entry, fixture, full_entry, mock_xert, pass_time, set_up, token
 
@@ -21,7 +21,7 @@ async def on_the_day(hass, freezer):
     freezer.move_to("2026-12-23 12:00:00+00:00")
 
 
-async def rows(hass, key, prefix="xert"):
+async def rows(hass, key, prefix="pace_rider"):
     """Return {local day: (mean, min, max)}."""
     await async_wait_recording_done(hass)
     name = statistic_id(prefix, key)
@@ -40,7 +40,7 @@ async def rows(hass, key, prefix="xert"):
 
 
 def stored(hass_storage, entry):
-    return hass_storage[f"xert.{entry.entry_id}"]["data"]
+    return hass_storage[f"pace_rider.{entry.entry_id}"]["data"]
 
 
 def without(path):
@@ -49,7 +49,7 @@ def without(path):
 
 
 def test_statistic_id():
-    assert statistic_id("xert_ali", "form") == "xert:xert_ali_form"
+    assert statistic_id("pace_rider_ali", "form") == "pace_rider:pace_rider_ali_form"
 
 
 async def test_import_makes_daily_rows(recorder_mock, hass, aioclient_mock):
@@ -64,11 +64,11 @@ async def test_import_makes_daily_rows(recorder_mock, hass, aioclient_mock):
     found = {i["statistic_id"]: i for i in ids if i["source"] == DOMAIN}
     keys = ("threshold_power", "lower_threshold_power", "high_intensity_energy", "peak_power")
     keys += ("training_load", "recovery_load", "form", "load_done")
-    assert set(found) == {f"xert:xert_{key}" for key in keys}
-    power = found["xert:xert_threshold_power"]
+    assert set(found) == {f"pace_rider:pace_rider_{key}" for key in keys}
+    power = found["pace_rider:pace_rider_threshold_power"]
     assert (power["statistics_unit_of_measurement"], power["unit_class"], power["has_sum"]) == ("W", "power", False)
-    assert power["name"] == "Xert Threshold power"
-    assert found["xert:xert_training_load"]["unit_class"] is None
+    assert power["name"] == "Pace Rider Threshold power"
+    assert found["pace_rider:pace_rider_training_load"]["unit_class"] is None
 
 
 async def test_load_done_comes_from_daily_targets(recorder_mock, hass, aioclient_mock):
@@ -94,7 +94,7 @@ async def test_days_older_than_window_kept(recorder_mock, hass, aioclient_mock, 
     old, dropped = "2025-08-10", "2026-01-10"
     days = {old: {"threshold_power": 240.0}, dropped: {"threshold_power": 250.0}}
     data = {"days": days, "auth_invalid_since": None}
-    hass_storage[f"xert.{entry.entry_id}"] = {"version": 1, "data": data}
+    hass_storage[f"pace_rider.{entry.entry_id}"] = {"version": 1, "data": data}
     mock_xert(aioclient_mock)
     await set_up(hass, entry)
     found = await rows(hass, "threshold_power")
@@ -142,7 +142,7 @@ async def test_no_plan_does_not_wipe_history(recorder_mock, hass, aioclient_mock
     """Only the planned part has nothing: Xert may call that "not found"."""
     from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
-    from custom_components.xert.const import API_URL
+    from custom_components.pace_rider.const import API_URL
 
     async def answer(method, url, data):
         if url.query["kind"] == "planned":
@@ -161,7 +161,7 @@ async def test_unchanged_history_is_not_written_again(recorder_mock, hass, aiocl
 
     mock_xert(aioclient_mock)
     await set_up(hass, full_entry(left=864000))
-    with patch("custom_components.xert.history.async_add_external_statistics") as add:
+    with patch("custom_components.pace_rider.history.async_add_external_statistics") as add:
         await pass_time(hass, freezer, hours=6, minutes=1)
     assert not add.called
 
@@ -218,7 +218,7 @@ async def test_remove_entry_clears_everything(recorder_mock, hass, aioclient_moc
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert await rows(hass, "threshold_power") == {}
-    assert f"xert.{entry.entry_id}" not in hass_storage
+    assert f"pace_rider.{entry.entry_id}" not in hass_storage
 
 
 def notices(hass):

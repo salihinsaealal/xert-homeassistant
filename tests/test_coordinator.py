@@ -5,8 +5,8 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
-from custom_components.xert.const import DOMAIN
-from custom_components.xert.models import Pace
+from custom_components.pace_rider.const import DOMAIN
+from custom_components.pace_rider.models import Pace
 
 from .common import TOKEN_URL, basic_entry, fixture, full_entry, mock_xert, pass_time, requests, set_up, token
 

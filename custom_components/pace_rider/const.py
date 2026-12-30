@@ -1,6 +1,7 @@
 """Constants for Pace Rider."""
 
-DOMAIN = "xert"
+DOMAIN = "pace_rider"
+NAME = "Pace Rider"
 
 XERT_URL = "https://www.xertonline.com"
 API_URL = "https://www.xertonline.com/oauth/v2/"

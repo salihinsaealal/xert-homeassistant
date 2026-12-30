@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from custom_components.xert.cards import async_register_cards
+from custom_components.pace_rider.cards import async_register_cards
 
 from .common import full_entry, mock_xert
 
@@ -16,7 +16,7 @@ def xert(aioclient_mock):
 
 
 def _entry(hass, n: int):
-    entry = full_entry(prefix=f"xert_{n}", username=f"rider{n}", name=f"Rider {n}")
+    entry = full_entry(prefix=f"pace_rider_{n}", username=f"rider{n}", name=f"Rider {n}")
     entry.add_to_hass(hass)
     return entry
 
@@ -25,7 +25,7 @@ async def test_cards_js_served(hass, hass_client):
     entry = _entry(hass, 1)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    resp = await (await hass_client()).get("/xert_cards/xert-cards.js")
+    resp = await (await hass_client()).get("/pace_rider_cards/cards.js")
     assert resp.status == 200
     assert "Pace Rider cards" in await resp.text()
 
@@ -39,7 +39,7 @@ async def test_js_url_added_once(hass, stub_frontend):
     await hass.async_block_till_done()
     assert second.state.value == "loaded"
     assert add_js.call_count == 1
-    assert add_js.call_args.args[1].startswith("/xert_cards/xert-cards.js?v=")
+    assert add_js.call_args.args[1].startswith("/pace_rider_cards/cards.js?v=")
 
 
 class FakeResources:
@@ -79,7 +79,7 @@ async def test_resource_created_in_storage_mode(hass, stub_frontend):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert len(res.items) == 1
-    assert res.items[0]["url"].startswith("/xert_cards/xert-cards.js?v=")
+    assert res.items[0]["url"].startswith("/pace_rider_cards/cards.js?v=")
     assert res.items[0]["type"] == "module"
     assert stub_frontend.call_count == 0
 
@@ -87,8 +87,8 @@ async def test_resource_created_in_storage_mode(hass, stub_frontend):
 async def test_old_resource_updated_and_duplicates_dropped(hass, stub_frontend):
     res = FakeResources(
         [
-            {"id": "a", "url": "/xert_cards/xert-cards.js?v=old", "type": "module"},
-            {"id": "b", "url": "/xert_cards/xert-cards.js", "type": "module"},
+            {"id": "a", "url": "/pace_rider_cards/cards.js?v=old", "type": "module"},
+            {"id": "b", "url": "/pace_rider_cards/cards.js", "type": "module"},
         ]
     )
     _lovelace(hass, res)
@@ -113,12 +113,12 @@ async def test_new_address_at_each_start(hass, stub_frontend):
     await hass.async_block_till_done()
     assert res.items[0]["url"] == first  # Only a start changes it.
 
-    del hass.data["xert_cards_url"]
+    del hass.data["pace_rider_cards_url"]
     with patch.object(hass.http, "async_register_static_paths"):
         await async_register_cards(hass)
     assert len(res.items) == 1
     assert res.items[0]["url"] != first
-    assert res.items[0]["url"].startswith("/xert_cards/xert-cards.js?v=")
+    assert res.items[0]["url"].startswith("/pace_rider_cards/cards.js?v=")
 
 
 async def test_yaml_mode_injects_script(hass, stub_frontend):

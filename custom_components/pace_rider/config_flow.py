@@ -24,7 +24,7 @@ from .api import (
     XertUnavailable,
 )
 from .auth import XertImplementation, async_key_token
-from .const import ACCESS_BASIC, ACCESS_FULL, DOMAIN, MY_APP_URL, SHARED_CLIENT_ID
+from .const import ACCESS_BASIC, ACCESS_FULL, DOMAIN, MY_APP_URL, NAME, SHARED_CLIENT_ID
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ def make_prefix(name: str, taken: set[str]) -> str:
     if DOMAIN not in taken:
         return DOMAIN
     slug = slugify(name)
-    base = DOMAIN if slug in ("", "unknown") else f"{DOMAIN}_{slug}"
+    base = DOMAIN if slug in ("", "unknown", DOMAIN) else f"{DOMAIN}_{slug}"
     prefix, n = base, 1
     while prefix in taken:
         n += 1
@@ -149,7 +149,7 @@ class XertConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         username = str(user.get("username") or "") or None
         self._pending = {
             "access": ACCESS_FULL,
-            "name": str(user.get("name") or username or "Xert"),
+            "name": str(user.get("name") or username or NAME),
             "username": username,
             "client_id": self.flow_impl.client_id,
             "token": token,
@@ -185,7 +185,7 @@ class XertConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
                 else:
                     self._pending = {
                         "access": ACCESS_BASIC,
-                        "name": values.get("name") or "Xert",
+                        "name": values.get("name") or NAME,
                         "username": None,
                         "key": values["key"],
                         "secret": values["secret"],

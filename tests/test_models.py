@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime, timedelta, timezone
 
 import pytest
 
-from custom_components.xert import models as m
+from custom_components.pace_rider import models as m
 
 from .common import fixture
 

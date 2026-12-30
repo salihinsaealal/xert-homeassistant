@@ -1,4 +1,4 @@
-<p align="center"><img src="custom_components/xert/brand/icon.png" width="96" alt="Pace Rider icon: a small green road cyclist"></p>
+<p align="center"><img src="custom_components/pace_rider/brand/icon.png" width="96" alt="Pace Rider icon: a small green road cyclist"></p>
 
 # Pace Rider (works with Xert)
 
@@ -27,7 +27,7 @@ Needs Home Assistant 2026.2 or newer.
 1. Open the link above. It leads to the Marketplace, or to HACS on older Home Assistant.
 2. Install it from there, then restart Home Assistant.
 
-By hand: copy `custom_components/xert` into your `config/custom_components` folder and restart.
+By hand: copy `custom_components/pace_rider` into your `config/custom_components` folder and restart.
 
 Coming from version 2? Read the [upgrade guide](UPGRADE_GUIDE.md).
 
@@ -62,12 +62,12 @@ The cards come with the integration, with nothing else to install. Edit a dashbo
 
 | Card | Shows |
 |---|---|
-| `custom:xert-pace-card` | You against the pace rider |
-| `custom:xert-today-card` | Three buckets for low, high and peak load, what is left, and what to ride |
-| `custom:xert-fitness-card` | Threshold, high intensity, peak power, Xert's status, stars and recovery time |
-| `custom:xert-graph-card` | Fitness, load and form, over 30 days, 90 days or a year |
-| `custom:xert-week-card` | Seven days, done against planned |
-| `custom:xert-card` | All of these in one |
+| `custom:pace-rider-pace-card` | You against the pace rider |
+| `custom:pace-rider-today-card` | Three buckets for low, high and peak load, what is left, and what to ride |
+| `custom:pace-rider-fitness-card` | Threshold, high intensity, peak power, Xert's status, stars and recovery time |
+| `custom:pace-rider-graph-card` | Fitness, load and form, over 30 days, 90 days or a year |
+| `custom:pace-rider-week-card` | Seven days, done against planned |
+| `custom:pace-rider-card` | All of these in one |
 
 Every setting is in the card's editor:
 
@@ -81,7 +81,7 @@ Motion stops by itself when a card is off screen, and when your device asks for 
 
 A card your account has no data for hides itself. Figures more than two hours old are shown faded, with the time they were last updated.
 
-For a complete view to paste, see [dashboard/xert-cards.yaml](dashboard/xert-cards.yaml).
+For a complete view to paste, see [dashboard/cards.yaml](dashboard/cards.yaml).
 
 ### What the rider's colour means
 
@@ -95,7 +95,7 @@ Normally this is Xert's own reading of your training pace. On a **Forecast AI** 
 
 ## Without our cards
 
-[dashboard/xert-plain.yaml](dashboard/xert-plain.yaml) has the same five sections with Home Assistant's own cards only. Paste the parts you want. They hide themselves when your account has no data for them.
+[dashboard/plain.yaml](dashboard/plain.yaml) has the same five sections with Home Assistant's own cards only. Paste the parts you want. They hide themselves when your account has no data for them.
 
 They can't show everything our cards do: the planned load for each day, other suggested workouts, and the planned part of the graphs are missing, and the week always starts on Monday.
 

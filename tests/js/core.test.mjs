@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   look, bucket, paceText, weekOf, series, ticks, isStale, fmt, duration, firstWeekday,
-} from "../../custom_components/xert/frontend/xert-core.js";
+} from "../../custom_components/pace_rider/frontend/core.js";
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 

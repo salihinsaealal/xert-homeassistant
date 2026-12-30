@@ -13,8 +13,8 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.config_entry_oauth2_flow import async_get_redirect_uri
 from yarl import URL
 
-from custom_components.xert.config_flow import make_prefix
-from custom_components.xert.const import API_URL, DOMAIN
+from custom_components.pace_rider.config_flow import make_prefix
+from custom_components.pace_rider.const import API_URL, DOMAIN
 
 from .common import TOKEN_URL, USER, basic_entry, full_entry, mock_xert, token, token_posts
 
@@ -59,12 +59,12 @@ async def full(hass, entry=None, source=config_entries.SOURCE_REAUTH, client_id=
 
 
 def test_prefix():
-    assert make_prefix("Salihin", set()) == "xert"
-    assert make_prefix("Ali", {"xert"}) == "xert_ali"
-    assert make_prefix("Ali", {"xert", "xert_ali"}) == "xert_ali_2"
-    assert make_prefix("!!!", {"xert"}) == "xert_2"
-    prefix = make_prefix("سالحين", {"xert"})
-    assert prefix.startswith("xert_")
+    assert make_prefix("Salihin", set()) == "pace_rider"
+    assert make_prefix("Ali", {"pace_rider"}) == "pace_rider_ali"
+    assert make_prefix("Ali", {"pace_rider", "pace_rider_ali"}) == "pace_rider_ali_2"
+    assert make_prefix("!!!", {"pace_rider"}) == "pace_rider_2"
+    prefix = make_prefix("سالحين", {"pace_rider"})
+    assert prefix.startswith("pace_rider_")
     assert valid_entity_id(f"sensor.{prefix}_x")
 
 
@@ -76,7 +76,7 @@ async def test_menu_offers_full_and_basic(hass):
 async def test_menu_offers_shared_first_when_set(hass, aioclient_mock):
     mock_xert(aioclient_mock)
     aioclient_mock.post(TOKEN_URL, json=token())
-    with patch("custom_components.xert.config_flow.SHARED_CLIENT_ID", "shared-id"):
+    with patch("custom_components.pace_rider.config_flow.SHARED_CLIENT_ID", "shared-id"):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         assert result["menu_options"] == ["shared", "full", "basic"]
         result = await configure(hass, result, {"next_step_id": "shared"})
@@ -101,11 +101,11 @@ async def test_shared_step_says_garmin_and_strava_rides_are_missing(hass):
 async def test_switch_shared_to_own_app_keeps_prefix(hass, aioclient_mock):
     mock_xert(aioclient_mock)
     aioclient_mock.post(TOKEN_URL, json=token(2))
-    entry = full_entry(prefix="xert_ali", client_id="shared-id")
+    entry = full_entry(prefix="pace_rider_ali", client_id="shared-id")
     entry.add_to_hass(hass)
     result = await full(hass, entry, config_entries.SOURCE_RECONFIGURE)
     assert result["reason"] == "reconfigure_successful"
-    assert entry.data["prefix"] == "xert_ali"
+    assert entry.data["prefix"] == "pace_rider_ali"
     assert entry.data["client_id"] == "xa_mine"
 
 
@@ -126,7 +126,12 @@ async def test_full_flow_creates_entry(hass, aioclient_mock):
     assert result["title"] == "Rider One"
     assert result["result"].unique_id == "rider1"
     data = result["data"]
-    assert (data["access"], data["prefix"], data["name"], data["username"]) == ("full", "xert", "Rider One", "rider1")
+    assert (data["access"], data["prefix"], data["name"], data["username"]) == (
+        "full",
+        "pace_rider",
+        "Rider One",
+        "rider1",
+    )
     assert data["token"]["refresh_token"] == "REFRESH1"
     assert "email" not in str(data)
 
@@ -233,17 +238,17 @@ async def test_second_account_gets_its_own_prefix(hass, aioclient_mock):
     mock_xert(aioclient_mock, user=USER | {"username": "ali", "name": "Ali"})
     aioclient_mock.post(TOKEN_URL, json=token(2))
     full_entry().add_to_hass(hass)
-    assert (await full(hass))["data"]["prefix"] == "xert_ali"
+    assert (await full(hass))["data"]["prefix"] == "pace_rider_ali"
 
 
 async def test_reauth_saves_the_new_sign_in(hass, aioclient_mock):
     mock_xert(aioclient_mock)
     aioclient_mock.post(TOKEN_URL, json=token(2))
-    entry = full_entry(prefix="xert_ali")
+    entry = full_entry(prefix="pace_rider_ali")
     entry.add_to_hass(hass)
     assert (await full(hass, entry))["reason"] == "reauth_successful"
     assert entry.data["token"]["refresh_token"] == "REFRESH2"
-    assert entry.data["prefix"] == "xert_ali"
+    assert entry.data["prefix"] == "pace_rider_ali"
 
 
 async def test_reauth_other_username_refused(hass, aioclient_mock):
@@ -274,7 +279,7 @@ async def test_switch_to_an_account_already_here_is_refused(hass, aioclient_mock
     mock_xert(aioclient_mock)
     aioclient_mock.post(TOKEN_URL, json=token(2))
     full_entry().add_to_hass(hass)
-    entry = basic_entry(prefix="xert_ali")
+    entry = basic_entry(prefix="pace_rider_ali")
     entry.add_to_hass(hass)
     assert (await full(hass, entry, config_entries.SOURCE_RECONFIGURE))["reason"] == "already_configured"
     assert entry.data["access"] == "basic"
@@ -283,12 +288,12 @@ async def test_switch_to_an_account_already_here_is_refused(hass, aioclient_mock
 async def test_switch_basic_to_full_keeps_prefix(hass, aioclient_mock):
     mock_xert(aioclient_mock)
     aioclient_mock.post(TOKEN_URL, json=token(2))
-    entry = basic_entry(prefix="xert_ali")
+    entry = basic_entry(prefix="pace_rider_ali")
     entry.add_to_hass(hass)
     result = await full(hass, entry, config_entries.SOURCE_RECONFIGURE)
     result = await configure(hass, result, {})
     assert result["reason"] == "reconfigure_successful"
-    assert (entry.data["access"], entry.data["prefix"]) == ("full", "xert_ali")
+    assert (entry.data["access"], entry.data["prefix"]) == ("full", "pace_rider_ali")
     assert "secret" not in entry.data
 
 
@@ -352,7 +357,7 @@ async def test_xert_down_at_startup_retries(hass, aioclient_mock):
 
 
 async def test_key_token_renewed_before_expiry(hass, aioclient_mock, freezer):
-    from custom_components.xert.auth import token_source
+    from custom_components.pace_rider.auth import token_source
 
     aioclient_mock.post(TOKEN_URL, json=token(2, refresh=False, expires_in=7 * 86400))
     entry = basic_entry()
@@ -366,7 +371,7 @@ async def test_key_token_renewed_before_expiry(hass, aioclient_mock, freezer):
 
 
 async def test_key_token_still_used_when_renewal_fails(hass, aioclient_mock):
-    from custom_components.xert.auth import token_source
+    from custom_components.pace_rider.auth import token_source
 
     aioclient_mock.post(TOKEN_URL, status=500, text="<html>")
     entry = basic_entry(left=3600)
@@ -378,7 +383,7 @@ async def test_late_refresh_does_not_undo_a_new_sign_in(hass, aioclient_mock):
     """The rider signs in again while an old refresh is still on its way."""
     from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
-    from custom_components.xert.auth import token_source
+    from custom_components.pace_rider.auth import token_source
 
     entry = full_entry(left=0)
     entry.add_to_hass(hass)
@@ -390,3 +395,9 @@ async def test_late_refresh_does_not_undo_a_new_sign_in(hass, aioclient_mock):
     aioclient_mock.post(TOKEN_URL, side_effect=answer)
     assert await token_source(hass, entry).async_get_token() == "ACCESS9"
     assert entry.data["token"]["refresh_token"] == "REFRESH9"
+
+
+def test_second_account_without_a_name():
+    assert make_prefix("Pace Rider", {"pace_rider"}) == "pace_rider_2"
+    assert make_prefix("", {"pace_rider"}) == "pace_rider_2"
+    assert make_prefix("Ali", {"pace_rider"}) == "pace_rider_ali"

@@ -8,7 +8,7 @@ from pytest_homeassistant_custom_component.common import MockModule, mock_integr
 
 @pytest.fixture(autouse=True)
 def home_assistant(request):
-    """Load custom_components/xert, without HA's frontend, which isn't in the test kit."""
+    """Load custom_components/pace_rider, without HA's frontend, which isn't in the test kit."""
     if "hass" not in request.fixturenames:
         return
     real_recorder = "recorder_mock" in request.fixturenames
@@ -32,5 +32,5 @@ def allow_local_server(request):
 @pytest.fixture(autouse=True)
 def stub_frontend():
     """Stand in for the script HA's frontend would load; yields add_extra_js_url."""
-    with patch("custom_components.xert.cards.add_extra_js_url") as add_js:
+    with patch("custom_components.pace_rider.cards.add_extra_js_url") as add_js:
         yield add_js

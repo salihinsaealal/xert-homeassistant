@@ -11,7 +11,7 @@ from pathlib import Path
 
 def main(tag: str, root: Path) -> int:
     """Return 0 when all three agree."""
-    manifest = json.loads((root / "custom_components" / "xert" / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((root / "custom_components" / "pace_rider" / "manifest.json").read_text(encoding="utf-8"))
     top = re.search(r"^## \[(.+?)\]", (root / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE)
     versions = {
         "tag": tag.removeprefix("v"),

@@ -20,10 +20,10 @@ globalThis.document = {
 console.info = () => {};
 
 const { chooseAccount, sectionsFor, html, Feed, editorSchema } = await import(
-  "../../custom_components/xert/frontend/xert-cards.js");
+  "../../custom_components/pace_rider/frontend/cards.js");
 
-const FULL = { prefix: "xert", name: "Rider One", access: "full", entities: {}, updated: {} };
-const BASIC = { prefix: "xert_ali", name: "Ali", access: "basic", entities: {}, updated: {} };
+const FULL = { prefix: "pace_rider", name: "Rider One", access: "full", entities: {}, updated: {} };
+const BASIC = { prefix: "pace_rider_ali", name: "Ali", access: "basic", entities: {}, updated: {} };
 const load = (low, high, peak) => ({ low, high, peak, total: low + high + peak });
 const DETAILS = {
   today_date: "2026-12-23",
@@ -58,7 +58,7 @@ const text = (markup) => markup.replace(/<style>.*?<\/style>/gs, "").replace(/<[
 
 test("chooseAccount: the first when unset, the chosen one, or missing", () => {
   assert.deepEqual(chooseAccount([FULL, BASIC], {}), { account: FULL, status: "ok" });
-  assert.deepEqual(chooseAccount([FULL, BASIC], { account: "xert_ali" }), { account: BASIC, status: "ok" });
+  assert.deepEqual(chooseAccount([FULL, BASIC], { account: "pace_rider_ali" }), { account: BASIC, status: "ok" });
   assert.deepEqual(chooseAccount([FULL], { account: "nobody" }), { account: null, status: "missing" });
   assert.deepEqual(chooseAccount([], {}), { account: null, status: "none" });
   assert.deepEqual(chooseAccount(null, {}), { account: null, status: "loading" });
@@ -70,11 +70,11 @@ test("sectionsFor: basic access leaves out what a key can't reach", () => {
 });
 
 test("six cards and their editor are defined, and offered in the card picker", () => {
-  const types = ["xert-card", "xert-pace-card", "xert-today-card", "xert-fitness-card", "xert-graph-card", "xert-week-card"];
+  const types = ["pace-rider-card", "pace-rider-pace-card", "pace-rider-today-card", "pace-rider-fitness-card", "pace-rider-graph-card", "pace-rider-week-card"];
   for (const type of types) {
     const card = defined.get(type);
     assert.ok(card, type);
-    assert.equal(card.getConfigElement().tag, "xert-card-editor");
+    assert.equal(card.getConfigElement().tag, "pace-rider-card-editor");
     assert.deepEqual(card.getStubConfig(), {});
     const element = new card();
     assert.ok(element.getCardSize() > 0);
@@ -87,7 +87,7 @@ test("six cards and their editor are defined, and offered in the card picker", (
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 const hassWith = (accounts, details = DETAILS, calls = []) => ({
   states: {}, themes: { darkMode: true }, locale: { first_weekday: "monday" }, config: { time_zone: "UTC" },
-  callWS: async (msg) => { calls.push(msg); return msg.type === "xert/accounts" ? structuredClone(accounts) : details; },
+  callWS: async (msg) => { calls.push(msg); return msg.type === "pace_rider/accounts" ? structuredClone(accounts) : details; },
 });
 
 async function show(type, accounts, { config = {}, preview = false } = {}) {
@@ -101,38 +101,38 @@ async function show(type, accounts, { config = {}, preview = false } = {}) {
 }
 
 test("a section the account can't fill hides on a dashboard and explains itself in the editor", async () => {
-  const hidden = await show("xert-pace-card", [BASIC]);
+  const hidden = await show("pace-rider-pace-card", [BASIC]);
   assert.equal(hidden.hidden, true);
   assert.equal(text(hidden.shadowRoot.innerHTML), "");
-  const explained = await show("xert-pace-card", [BASIC], { preview: true });
+  const explained = await show("pace-rider-pace-card", [BASIC], { preview: true });
   assert.equal(explained.hidden, false);
   assert.match(text(explained.shadowRoot.innerHTML), /needs your own Xert app/);
 });
 
 test("an unknown account is said plainly", async () => {
-  const card = await show("xert-fitness-card", [FULL], { config: { account: "nobody" } });
+  const card = await show("pace-rider-fitness-card", [FULL], { config: { account: "nobody" } });
   assert.match(text(card.shadowRoot.innerHTML), /Account not found/);
-  const none = await show("xert-fitness-card", []);
+  const none = await show("pace-rider-fitness-card", []);
   assert.match(text(none.shadowRoot.innerHTML), /No Xert account is connected/);
 });
 
 test("while Xert is down, the account isn't called missing, and the card fills in later", async () => {
   const waiting = { ...FULL, state: "waiting" }, calls = [];
-  for (const config of [{}, { account: "xert" }]) {
-    const card = await show("xert-fitness-card", [waiting], { config });
+  for (const config of [{}, { account: "pace_rider" }]) {
+    const card = await show("pace-rider-fitness-card", [waiting], { config });
     assert.match(text(card.shadowRoot.innerHTML), /Waiting for Xert/);
   }
-  const stopped = await show("xert-fitness-card", [{ ...FULL, state: "stopped" }]);
+  const stopped = await show("pace-rider-fitness-card", [{ ...FULL, state: "stopped" }]);
   assert.match(text(stopped.shadowRoot.innerHTML), /needs attention/);
 
-  const card = new (defined.get("xert-fitness-card"))(), hass = hassWith([waiting], DETAILS, calls);
+  const card = new (defined.get("pace-rider-fitness-card"))(), hass = hassWith([waiting], DETAILS, calls);
   card.feed = new Feed();
   card.setConfig({});
   card.hass = hass;
   await settle();
   card.hass = { ...hass };
   await settle();
-  assert.deepEqual(calls.map((c) => c.type), ["xert/accounts"]); // Nothing to read yet, and no hammering.
+  assert.deepEqual(calls.map((c) => c.type), ["pace_rider/accounts"]); // Nothing to read yet, and no hammering.
   waiting.state = "ok";
   card.feed.tick(Date.now() + 15000);
   await settle();
@@ -197,11 +197,11 @@ test("names from Xert can't add markup", () => {
 
 test("the editor asks for an account only when there is a choice", () => {
   const names = (type, accounts) => editorSchema(type, accounts).map((f) => f.name);
-  assert.deepEqual(names("xert-pace-card", [FULL]), ["motion"]);
-  assert.deepEqual(names("xert-pace-card", [FULL, BASIC]), ["account", "motion"]);
-  assert.deepEqual(names("xert-graph-card", [FULL]), ["range"]);
-  assert.deepEqual(names("xert-card", [FULL]), ["motion", "range"]);
-  assert.deepEqual(names("xert-fitness-card", [FULL]), []);
+  assert.deepEqual(names("pace-rider-pace-card", [FULL]), ["motion"]);
+  assert.deepEqual(names("pace-rider-pace-card", [FULL, BASIC]), ["account", "motion"]);
+  assert.deepEqual(names("pace-rider-graph-card", [FULL]), ["range"]);
+  assert.deepEqual(names("pace-rider-card", [FULL]), ["motion", "range"]);
+  assert.deepEqual(names("pace-rider-fitness-card", [FULL]), []);
 });
 
 test("cards share one request, and read again when the last update changes", async () => {
@@ -209,14 +209,14 @@ test("cards share one request, and read again when the last update changes", asy
   const hass = hassWith([account], DETAILS, calls);
   hass.states = { "sensor.x": { state: "1" } };
   const cards = [1, 2, 3].map(() => {
-    const card = new (defined.get("xert-fitness-card"))();
+    const card = new (defined.get("pace-rider-fitness-card"))();
     card.feed = feed;
     card.setConfig({});
     card.hass = hass;
     return card;
   });
   await settle();
-  assert.deepEqual(calls.map((c) => c.type), ["xert/accounts", "xert/details"]);
+  assert.deepEqual(calls.map((c) => c.type), ["pace_rider/accounts", "pace_rider/details"]);
   for (const card of cards) card.hass = { ...hass };
   await settle();
   assert.equal(calls.length, 2);
@@ -230,7 +230,7 @@ test("a failed request is not the end: the feed asks again", async () => {
   const feed = new Feed(), hass = hassWith([FULL]);
   const { callWS } = hass;
   hass.callWS = (msg) => (fail ? Promise.reject(new Error("starting")) : callWS(msg));
-  const card = new (defined.get("xert-fitness-card"))();
+  const card = new (defined.get("pace-rider-fitness-card"))();
   card.feed = feed;
   card.setConfig({});
   card.hass = hass;

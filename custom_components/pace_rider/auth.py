@@ -101,7 +101,7 @@ class StoredTokens:
         return await self._renew(self._entry.data["token"], force=True)
 
     async def _renew(self, old: dict[str, Any], force: bool = False) -> str:
-        task = self._hass.async_create_task(self._locked_renew(old, force), "xert token refresh")
+        task = self._hass.async_create_task(self._locked_renew(old, force), f"{DOMAIN} token refresh")
         return await asyncio.shield(task)
 
     async def _locked_renew(self, old: dict[str, Any], force: bool) -> str:

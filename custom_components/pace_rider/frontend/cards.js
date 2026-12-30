@@ -1,10 +1,10 @@
 // Pace Rider cards. Served and loaded by the integration; no build step, no libraries.
-// xert-core.js holds the words and sums, xert-art.js the drawing. This file is the cards.
+// core.js holds the words and sums, art.js the drawing. This file is the cards.
 
 const HERE = new URL(import.meta.url);
 const VERSION = HERE.searchParams.get("v") || "dev";
 const load = (name) => import(new URL(name + HERE.search, HERE).href);
-const [core, art] = await Promise.all([load("./xert-core.js"), load("./xert-art.js")]);
+const [core, art] = await Promise.all([load("./core.js"), load("./art.js")]);
 const { bucket, duration, fmt, isStale, paceText, series, ticks, weekOf } = core;
 const { Bucket, PALETTE, Road, Ticker } = art;
 export const { chooseAccount, sectionsFor } = core;
@@ -360,10 +360,10 @@ export class Feed {
     this.busy = true;
     this.failed = false;
     try {
-      this.accounts = await this.hass.callWS({ type: "xert/accounts" });
+      this.accounts = await this.hass.callWS({ type: "pace_rider/accounts" });
       this.read = this.stamp();
       const prefixes = [...this.wanted()];
-      const replies = await Promise.all(prefixes.map((prefix) => this.hass.callWS({ type: "xert/details", prefix })));
+      const replies = await Promise.all(prefixes.map((prefix) => this.hass.callWS({ type: "pace_rider/details", prefix })));
       this.details = new Map(prefixes.map((prefix, i) => [prefix, replies[i]]));
       this.loadedAt = Date.now();
       this.firstAt ??= this.loadedAt;
@@ -489,7 +489,7 @@ class XertCard extends HTMLElement {
   }
 
   static getConfigElement() {
-    return document.createElement("xert-card-editor");
+    return document.createElement("pace-rider-card-editor");
   }
 
   static getStubConfig() {
@@ -571,7 +571,7 @@ class XertCardEditor extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     if (first) {
-      hass.callWS({ type: "xert/accounts" }).then((accounts) => { this.accounts = accounts; }, () => {}).then(() => this.render());
+      hass.callWS({ type: "pace_rider/accounts" }).then((accounts) => { this.accounts = accounts; }, () => {}).then(() => this.render());
     }
     this.render();
   }
@@ -606,17 +606,17 @@ class XertCardEditor extends HTMLElement {
 // ---------- registration ----------
 
 const CARDS = [
-  { type: "xert-card", name: "everything", size: 22, moves: true, sections: ["pace", "today", "fitness", "week", "graph"],
+  { type: "pace-rider-card", name: "everything", size: 22, moves: true, sections: ["pace", "today", "fitness", "week", "graph"],
     description: "Pace, today, fitness, the week and graphs in one card." },
-  { type: "xert-pace-card", name: "behind or ahead", size: 4, moves: true, sections: ["pace"],
+  { type: "pace-rider-pace-card", name: "behind or ahead", size: 4, moves: true, sections: ["pace"],
     description: "You on the road against the pace rider." },
-  { type: "xert-today-card", name: "today", size: 6, moves: true, sections: ["today"],
+  { type: "pace-rider-today-card", name: "today", size: 6, moves: true, sections: ["today"],
     description: "Today's low, high and peak load as buckets, and what to ride." },
-  { type: "xert-fitness-card", name: "fitness", size: 3, moves: false, sections: ["fitness"],
+  { type: "pace-rider-fitness-card", name: "fitness", size: 3, moves: false, sections: ["fitness"],
     description: "Threshold, high intensity, peak power and Xert's status." },
-  { type: "xert-graph-card", name: "graphs", size: 11, moves: false, sections: ["graph"],
+  { type: "pace-rider-graph-card", name: "graphs", size: 11, moves: false, sections: ["graph"],
     description: "Fitness, load and form over a month, three months or a year." },
-  { type: "xert-week-card", name: "week", size: 4, moves: false, sections: ["week"],
+  { type: "pace-rider-week-card", name: "week", size: 4, moves: false, sections: ["week"],
     description: "Seven days, done against planned." },
 ];
 
@@ -634,6 +634,6 @@ for (const { type, name, size, moves, sections, description } of CARDS) {
     window.customCards.push({ type, name: `Pace Rider: ${name} (works with Xert)`, description, preview: true, documentationURL: DOCS });
   }
 }
-define("xert-card-editor", XertCardEditor);
+define("pace-rider-card-editor", XertCardEditor);
 
 console.info(`%c Pace Rider cards %c ${VERSION} `, "background:#8fe388;color:#1b1e23;font-weight:700", "");

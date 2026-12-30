@@ -24,8 +24,8 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 _HERE = Path(__file__).parent
-CARDS_URL = "/xert_cards"
-CARDS_FILE = f"{CARDS_URL}/xert-cards.js"
+CARDS_URL = "/pace_rider_cards"
+CARDS_FILE = f"{CARDS_URL}/cards.js"
 
 _URL = f"{DOMAIN}_cards_url"
 _INJECTED = f"{DOMAIN}_cards_injected"
@@ -35,7 +35,7 @@ _LOCK = f"{DOMAIN}_cards_lock"
 def _digest() -> str:
     """Hash of the card files, so any change busts browser caches."""
     h = hashlib.sha256()
-    for name in ("xert-cards.js", "xert-art.js", "xert-core.js"):
+    for name in ("cards.js", "art.js", "core.js"):
         h.update((_HERE / "frontend" / name).read_bytes())
     return h.hexdigest()[:8]
 

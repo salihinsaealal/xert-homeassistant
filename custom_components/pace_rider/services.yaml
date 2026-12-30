@@ -4,4 +4,4 @@ refresh_data:
       required: false
       selector:
         config_entry:
-          integration: xert
+          integration: pace_rider

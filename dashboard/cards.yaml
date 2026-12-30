@@ -13,13 +13,13 @@
   sections:
     - type: grid
       cards:
-        - type: custom:xert-pace-card
-        - type: custom:xert-today-card
+        - type: custom:pace-rider-pace-card
+        - type: custom:pace-rider-today-card
     - type: grid
       cards:
-        - type: custom:xert-fitness-card
-        - type: custom:xert-week-card
+        - type: custom:pace-rider-fitness-card
+        - type: custom:pace-rider-week-card
     - type: grid
       cards:
-        - type: custom:xert-graph-card
+        - type: custom:pace-rider-graph-card
           range: 90

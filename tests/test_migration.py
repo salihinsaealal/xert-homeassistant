@@ -4,7 +4,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.xert.const import DOMAIN
+from custom_components.pace_rider.const import DOMAIN
 
 
 def old_entry(username="rider@example.com"):
@@ -34,7 +34,7 @@ async def test_v1_entry_becomes_v2_and_asks_to_sign_in(hass):
     entry = old_entry()
     await setup(hass, entry)
     assert entry.version == 2
-    assert entry.data["prefix"] == "xert"
+    assert entry.data["prefix"] == "pace_rider"
     assert entry.data["username"] is None
     assert entry.unique_id is None
     assert "OLD" not in str(entry.data)
@@ -49,7 +49,7 @@ async def test_two_v1_accounts_get_different_prefixes(hass):
     first.add_to_hass(hass)
     second.add_to_hass(hass)
     await setup(hass, first)
-    assert {first.data["prefix"], second.data["prefix"]} == {"xert", "xert_ali"}
+    assert {first.data["prefix"], second.data["prefix"]} == {"pace_rider", "pace_rider_ali"}
 
 
 def register(hass, entry, key):
@@ -66,9 +66,9 @@ async def test_v1_entities_renamed_or_removed(hass):
     await setup(hass, entry)
     found = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
     assert {(e.entity_id, e.unique_id) for e in found} == {
-        ("sensor.xert_fitness_status", f"{entry.entry_id}_status"),
-        ("sensor.xert_rides_last_ride", f"{entry.entry_id}_last_ride"),
-        ("sensor.xert_today_workout_of_the_day", f"{entry.entry_id}_workout_of_the_day"),
+        ("sensor.pace_rider_fitness_status", f"{entry.entry_id}_status"),
+        ("sensor.pace_rider_rides_last_ride", f"{entry.entry_id}_last_ride"),
+        ("sensor.pace_rider_today_workout_of_the_day", f"{entry.entry_id}_workout_of_the_day"),
     }
 
 
@@ -77,7 +77,7 @@ async def test_migration_when_new_id_is_taken(hass):
     entry.add_to_hass(hass)
     register(hass, entry, "fitness_status")
     registry = er.async_get(hass)
-    registry.async_get_or_create("sensor", "other", "x", suggested_object_id="xert_fitness_status")
+    registry.async_get_or_create("sensor", "other", "x", suggested_object_id="pace_rider_fitness_status")
     await setup(hass, entry)
     assert entry.version == 2
     assert registry.async_get("sensor.old_fitness_status").unique_id == f"{entry.entry_id}_status"

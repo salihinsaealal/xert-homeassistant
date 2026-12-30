@@ -55,7 +55,7 @@ def _updated(hub: XertHub) -> dict[str, str | None]:
     return {name: g.last_success.isoformat() if g.last_success else None for name, g in hub.groups.items()}
 
 
-@websocket_api.websocket_command({vol.Required("type"): "xert/accounts"})
+@websocket_api.websocket_command({vol.Required("type"): "pace_rider/accounts"})
 @callback
 def ws_accounts(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """List the accounts, and which entity holds what, whatever it is called now."""
@@ -81,7 +81,7 @@ def ws_accounts(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     connection.send_result(msg["id"], accounts)
 
 
-@websocket_api.websocket_command({vol.Required("type"): "xert/details", vol.Required("prefix"): str})
+@websocket_api.websocket_command({vol.Required("type"): "pace_rider/details", vol.Required("prefix"): str})
 @callback
 def ws_details(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Send one account's data."""

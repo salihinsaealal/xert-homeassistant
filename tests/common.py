@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.xert.const import API_URL, DOMAIN
+from custom_components.pace_rider.const import API_URL, DOMAIN
 
 TOKEN_URL = "https://www.xertonline.com/oauth/token"
 
@@ -28,7 +28,7 @@ def stored(n=1, left=3600, refresh=True):
     return token(n, refresh=refresh) | {"expires_at": time.time() + left}
 
 
-def full_entry(prefix="xert", username="rider1", name="Rider One", left=3600, **data):
+def full_entry(prefix="pace_rider", username="rider1", name="Rider One", left=3600, **data):
     return MockConfigEntry(
         domain=DOMAIN,
         version=2,
@@ -46,7 +46,7 @@ def full_entry(prefix="xert", username="rider1", name="Rider One", left=3600, **
     )
 
 
-def basic_entry(prefix="xert", left=7 * 86400, **data):
+def basic_entry(prefix="pace_rider", left=7 * 86400, **data):
     return MockConfigEntry(
         domain=DOMAIN,
         version=2,

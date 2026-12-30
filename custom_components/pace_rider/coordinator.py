@@ -16,7 +16,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import XertAuthError, XertClient, XertError, XertNoData, XertScopeError
-from .const import ACCESS_BASIC, DOMAIN
+from .const import ACCESS_BASIC, DOMAIN, NAME
 from .history import HistoryStore, async_import, fitness_point
 from .models import (
     Fitness,
@@ -149,7 +149,7 @@ class XertHub:
     @property
     def display_name(self) -> str:
         """The first account needs no name of its own."""
-        return "Xert" if self.prefix == DOMAIN else f"Xert {self.name}"
+        return NAME if self.prefix == DOMAIN else f"{NAME} {self.name}"
 
     @property
     def oldest_success(self) -> datetime | None:
@@ -171,7 +171,7 @@ class XertHub:
             # HA only polls for listeners, and cards aren't listeners.
             self.entry.async_on_unload(group.async_add_listener(lambda: None))
         if history := self.groups.get("history"):
-            self.entry.async_create_background_task(self.hass, history.async_refresh(), "xert history")
+            self.entry.async_create_background_task(self.hass, history.async_refresh(), f"{DOMAIN} history")
 
     async def async_refresh_all(self) -> None:
         """Read everything now."""
@@ -220,7 +220,7 @@ class XertHub:
         newest = rides[0].path if rides else None
         if self.groups["rides"].last_success and newest != self._newest_ride:
             self.entry.async_create_background_task(
-                self.hass, self.groups["history"].async_request_refresh(), "xert history after a ride"
+                self.hass, self.groups["history"].async_request_refresh(), f"{DOMAIN} history after a ride"
             )
         self._newest_ride = newest
         return rides

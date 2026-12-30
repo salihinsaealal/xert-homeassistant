@@ -10,14 +10,19 @@ from pathlib import Path
 import pytest
 import yaml
 
-from custom_components.xert.history import STATISTICS, statistic_id
-from custom_components.xert.sensor import ACCOUNT_SENSORS, DEVICE_OF, SENSORS
+from custom_components.pace_rider.cards import CARDS_FILE
+from custom_components.pace_rider.const import DOMAIN
+from custom_components.pace_rider.entity import entity_id
+from custom_components.pace_rider.history import STATISTICS, statistic_id
+from custom_components.pace_rider.sensor import ACCOUNT_SENSORS, DEVICE_OF, SENSORS
 
 ROOT = Path(__file__).resolve().parent.parent
-COMPONENT = ROOT / "custom_components" / "xert"
+COMPONENT = ROOT / "custom_components" / "pace_rider"
 NAME = "Pace Rider (works with Xert)"
 MANIFEST = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
-CARDS = {f"xert-{name}" for name in ("card", "pace-card", "today-card", "fitness-card", "graph-card", "week-card")}
+CARDS = {
+    f"pace-rider-{name}" for name in ("card", "pace-card", "today-card", "fitness-card", "graph-card", "week-card")
+}
 
 
 def read(name):
@@ -35,40 +40,40 @@ def walk(node):
 
 
 def test_plain_yaml_uses_only_built_in_cards():
-    assert "custom:" not in read("dashboard/xert-plain.yaml")
+    assert "custom:" not in read("dashboard/plain.yaml")
 
 
 def test_yaml_entities_and_statistics_exist():
     off = {d.key for d in (*SENSORS, *ACCOUNT_SENSORS) if not d.entity_registry_enabled_default}
     known = {
-        f"sensor.xert_{key}" if device == "account" else f"sensor.xert_{device}_{key}"
+        f"sensor.pace_rider_{key}" if device == "account" else f"sensor.pace_rider_{device}_{key}"
         for key, device in DEVICE_OF.items()
         if key not in off
-    } | {statistic_id("xert", key) for key in STATISTICS}
-    used = set(re.findall(r"\b(?:sensor\.|xert:)\w+", read("dashboard/xert-plain.yaml")))
+    } | {statistic_id("pace_rider", key) for key in STATISTICS}
+    used = set(re.findall(r"\b(?:sensor\.|pace_rider:)\w+", read("dashboard/plain.yaml")))
     assert len(used) > 20
     assert used <= known
 
 
 def test_every_plain_section_hides_when_missing():
-    blocks = yaml.safe_load(read("dashboard/xert-plain.yaml"))
+    blocks = yaml.safe_load(read("dashboard/plain.yaml"))
     assert len(blocks) == 5
     for block in blocks:
         (condition,) = block["visibility"]
         assert condition["condition"] == "state"
         assert condition["state_not"] == "unavailable"
-        assert condition["entity"].startswith("sensor.xert_")
+        assert condition["entity"].startswith("sensor.pace_rider_")
 
 
 def test_plain_gauges_hide_without_a_number():
-    gauges = [node for node in walk(yaml.safe_load(read("dashboard/xert-plain.yaml"))) if node.get("type") == "gauge"]
+    gauges = [node for node in walk(yaml.safe_load(read("dashboard/plain.yaml"))) if node.get("type") == "gauge"]
     assert len(gauges) == 2
     for gauge in gauges:
         assert gauge["visibility"][0]["state_not"] == ["unavailable", "unknown"]
 
 
 def test_cards_yaml_uses_our_cards():
-    nodes = list(walk(yaml.safe_load(read("dashboard/xert-cards.yaml"))))
+    nodes = list(walk(yaml.safe_load(read("dashboard/cards.yaml"))))
     used = {node["type"].removeprefix("custom:") for node in nodes if str(node.get("type", "")).startswith("custom:")}
     assert used and used <= CARDS
 
@@ -115,8 +120,8 @@ def test_icons(name, size):
 
 
 def check_release(folder, tag, manifest="3.0.0", changelog="3.0.0"):
-    (folder / "custom_components" / "xert").mkdir(parents=True, exist_ok=True)
-    (folder / "custom_components" / "xert" / "manifest.json").write_text(json.dumps({"version": manifest}))
+    (folder / "custom_components" / "pace_rider").mkdir(parents=True, exist_ok=True)
+    (folder / "custom_components" / "pace_rider" / "manifest.json").write_text(json.dumps({"version": manifest}))
     (folder / "CHANGELOG.md").write_text(f"# Changelog\n\n## [{changelog}] - 2026-12-25\n\n## [2.0.2] - 2025-11-12\n")
     command = [sys.executable, str(ROOT / "scripts" / "check_release.py"), tag, str(folder)]
     return subprocess.run(command, capture_output=True, text=True, check=False)
@@ -134,3 +139,28 @@ def test_release_check(tmp_path):
 def test_this_repo_is_ready_for_its_own_version():
     command = [sys.executable, str(ROOT / "scripts" / "check_release.py"), MANIFEST["version"], str(ROOT)]
     assert subprocess.run(command, capture_output=True, check=False).returncode == 0
+
+
+OLD_NAMES = re.compile(
+    r"""(?:sensor|button)\.xert_|\bxert[:/]\w|custom:xert|["'`]xert["'`]|["'`]xert[-_]|xert_cards"""
+    r"""|integration:\ xert\b|\bxert\.refresh|xert-(?:cards|art|core|plain)\b""",
+    re.VERBOSE,
+)
+
+
+def test_no_name_of_ours_says_xert():
+    """Xert's terms don't allow its name in ours. In sentences, "Xert" is Xert itself."""
+    shipped = [
+        path
+        for folder in ("custom_components", "dashboard")
+        for path in (ROOT / folder).rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    ]
+    assert len(shipped) > 20
+    ids = [entity_id("sensor", DOMAIN, device, key) for key, device in DEVICE_OF.items()]
+    names = [DOMAIN, CARDS_FILE, *ids, *(statistic_id(DOMAIN, key) for key in STATISTICS), *CARDS]
+    names += [str(path.relative_to(ROOT)) for path in shipped]
+    assert [name for name in names if "xert" in name.lower()] == []
+    for path in shipped:
+        if path.suffix in {".py", ".js", ".json", ".yaml"}:
+            assert OLD_NAMES.findall(path.read_text(encoding="utf-8")) == [], path

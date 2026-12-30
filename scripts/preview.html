@@ -30,7 +30,7 @@ customElements.define("ha-card", class extends HTMLElement {
 });
 const light = location.search.includes("light");
 document.body.classList.toggle("light", light);
-const { Feed } = await import("../custom_components/xert/frontend/xert-cards.js");
+const { Feed } = await import("../custom_components/pace_rider/frontend/cards.js");
 
 const now = Date.now(), day = (n) => new Date(now + n * 864e5).toISOString().slice(0, 10);
 const load = (low, high, peak) => ({ low, high, peak, total: low + high + peak });
@@ -60,7 +60,7 @@ const base = {
       planned: plan && !rest ? 120 : null, done: plan || rest ? 0 : n === 0 ? 54 : n === -3 ? 118 : 80 };
   }),
 };
-const full = { prefix: "xert", name: "Sample Rider", access: "full", entities: {}, updated: {} };
+const full = { prefix: "pace_rider", name: "Sample Rider", access: "full", entities: {}, updated: {} };
 const basic = { ...full, access: "basic" };
 const pace = (more) => ({ ...base, pace: { ...base.pace, ...more } });
 const plan = { kind: "plan", state: "ahead", position: 0.4, completion: 1.14, day: 23, total_days: 84, outlook: "on_track", xss: null, hours: null };
@@ -69,24 +69,24 @@ const basicData = { ...base, pace: null, week: null, history: history.slice(-60,
 const old = { ...base, updated: Object.fromEntries(Object.keys(base.updated).map((k) => [k, new Date(now - 10 * 36e5).toISOString()])) };
 
 const SHOWN = [
-  ["Everything", "xert-card", base],
-  ["Everything, basic access", "xert-card", basicData, basic],
-  ["Everything, old data", "xert-card", old],
-  ["Behind", "xert-pace-card", pace({})],
-  ["On pace", "xert-pace-card", pace({ state: "on_pace", position: 0.02, xss: 6, hours: 0.1 })],
-  ["Ahead", "xert-pace-card", pace({ state: "ahead", position: 0.6, xss: 164, hours: 2.8 })],
-  ["Plan", "xert-pace-card", pace(plan)],
-  ["Plan not started", "xert-pace-card", pace({ ...plan, state: "no_data", position: null, completion: null, day: null, starts_in: 5 })],
-  ["No pace reading", "xert-pace-card", pace({ state: "no_data", position: null, xss: null, hours: null })],
-  ["Today", "xert-today-card", base],
-  ["Over target", "xert-today-card", today({ done: load(112, 12, 2), left: load(0, 0, 0) })],
-  ["Rest day", "xert-today-card", today({ target: load(0, 0, 0), done: load(0, 0, 0), left: load(0, 0, 0) })],
-  ["After midnight", "xert-today-card", { ...base, today: null }],
-  ["Fitness", "xert-fitness-card", base],
-  ["Week", "xert-week-card", base],
-  ["Graphs", "xert-graph-card", base],
-  ["Graphs, first day", "xert-graph-card", { ...base, history: history.slice(-29, -28) }],
-  ["Pace card on basic access, in the editor", "xert-pace-card", basicData, basic, true],
+  ["Everything", "pace-rider-card", base],
+  ["Everything, basic access", "pace-rider-card", basicData, basic],
+  ["Everything, old data", "pace-rider-card", old],
+  ["Behind", "pace-rider-pace-card", pace({})],
+  ["On pace", "pace-rider-pace-card", pace({ state: "on_pace", position: 0.02, xss: 6, hours: 0.1 })],
+  ["Ahead", "pace-rider-pace-card", pace({ state: "ahead", position: 0.6, xss: 164, hours: 2.8 })],
+  ["Plan", "pace-rider-pace-card", pace(plan)],
+  ["Plan not started", "pace-rider-pace-card", pace({ ...plan, state: "no_data", position: null, completion: null, day: null, starts_in: 5 })],
+  ["No pace reading", "pace-rider-pace-card", pace({ state: "no_data", position: null, xss: null, hours: null })],
+  ["Today", "pace-rider-today-card", base],
+  ["Over target", "pace-rider-today-card", today({ done: load(112, 12, 2), left: load(0, 0, 0) })],
+  ["Rest day", "pace-rider-today-card", today({ target: load(0, 0, 0), done: load(0, 0, 0), left: load(0, 0, 0) })],
+  ["After midnight", "pace-rider-today-card", { ...base, today: null }],
+  ["Fitness", "pace-rider-fitness-card", base],
+  ["Week", "pace-rider-week-card", base],
+  ["Graphs", "pace-rider-graph-card", base],
+  ["Graphs, first day", "pace-rider-graph-card", { ...base, history: history.slice(-29, -28) }],
+  ["Pace card on basic access, in the editor", "pace-rider-pace-card", basicData, basic, true],
 ];
 const query = new URLSearchParams(location.search), only = query.get("only")?.split(",");
 document.body.classList.toggle("bare", query.has("bare"));
@@ -98,7 +98,7 @@ for (const [title, type, details, account = full, preview = false] of SHOWN) {
   card.setConfig({});
   card.preview = preview;
   card.hass = { states: {}, themes: { darkMode: !light }, locale: { first_weekday: "monday" }, config: { time_zone: "UTC" },
-    callWS: async (message) => (message.type === "xert/accounts" ? [account] : details) };
+    callWS: async (message) => (message.type === "pace_rider/accounts" ? [account] : details) };
   place.append(card);
   document.querySelector("main").append(place);
 }

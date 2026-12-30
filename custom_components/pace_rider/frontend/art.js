@@ -1,7 +1,7 @@
 // Pace Rider cards: the road, the buckets, and what keeps them moving.
 // Each picture is built once. After that only transforms and the riders' legs change.
 
-const { bucket, fmt, look } = await import(new URL("./xert-core.js" + new URL(import.meta.url).search, import.meta.url).href);
+const { bucket, fmt, look } = await import(new URL("./core.js" + new URL(import.meta.url).search, import.meta.url).href);
 
 const WATER_INK = { low: "#ffffff", high: "#1b1e23", peak: "#ffffff" };
 export const PALETTE = {
@@ -21,7 +21,7 @@ export const PALETTE = {
 const FONT = "font-family:inherit";
 
 let count = 0;
-const uniqueId = () => `xert${++count}`; // Two cards on one page must not share gradients.
+const uniqueId = () => `pace-rider-${++count}`; // Two cards on one page must not share gradients.
 const f1 = (v) => v.toFixed(1);
 const ease = (dt, speed) => 1 - Math.exp(-dt * speed);
 

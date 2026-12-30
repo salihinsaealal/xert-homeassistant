@@ -4,7 +4,7 @@
 <style>html, body { margin: 0; background: transparent; } svg { display: block; width: 256px; height: 256px; }</style>
 <svg></svg>
 <script type="module">
-const { Road, PALETTE } = await import("../custom_components/xert/frontend/xert-art.js");
+const { Road, PALETTE } = await import("../custom_components/pace_rider/frontend/art.js");
 const svg = document.querySelector("svg"), road = new Road(svg);
 road.you = 0.7;
 road.update({ position: 0, state: "on_pace", dark: true });

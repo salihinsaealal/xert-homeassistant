@@ -15,7 +15,7 @@ async def on_the_day(hass, freezer):
 
 
 async def ask(client, kind, **data):
-    await client.send_json_auto_id({"type": f"xert/{kind}", **data})
+    await client.send_json_auto_id({"type": f"pace_rider/{kind}", **data})
     return await client.receive_json()
 
 
@@ -23,9 +23,9 @@ async def test_accounts(hass, aioclient_mock, hass_ws_client):
     mock_xert(aioclient_mock)
     await set_up(hass, full_entry())
     accounts = (await ask(await hass_ws_client(hass), "accounts"))["result"]
-    assert [(a["prefix"], a["name"], a["access"]) for a in accounts] == [("xert", "Rider One", "full")]
-    assert accounts[0]["entities"]["fitness.threshold_power"] == "sensor.xert_fitness_threshold_power"
-    assert accounts[0]["entities"]["account.last_update"] == "sensor.xert_last_update"
+    assert [(a["prefix"], a["name"], a["access"]) for a in accounts] == [("pace_rider", "Rider One", "full")]
+    assert accounts[0]["entities"]["fitness.threshold_power"] == "sensor.pace_rider_fitness_threshold_power"
+    assert accounts[0]["entities"]["account.last_update"] == "sensor.pace_rider_last_update"
     assert accounts[0]["updated"]["fitness"] == "2026-12-23T12:00:00+00:00"
     assert accounts[0]["state"] == "ok"
 
@@ -33,7 +33,7 @@ async def test_accounts(hass, aioclient_mock, hass_ws_client):
 async def test_accounts_follow_renamed_entity(hass, aioclient_mock, hass_ws_client):
     mock_xert(aioclient_mock)
     await set_up(hass, full_entry())
-    er.async_get(hass).async_update_entity("sensor.xert_fitness_threshold_power", new_entity_id="sensor.my_ftp")
+    er.async_get(hass).async_update_entity("sensor.pace_rider_fitness_threshold_power", new_entity_id="sensor.my_ftp")
     accounts = (await ask(await hass_ws_client(hass), "accounts"))["result"]
     assert accounts[0]["entities"]["fitness.threshold_power"] == "sensor.my_ftp"
 
@@ -41,7 +41,7 @@ async def test_accounts_follow_renamed_entity(hass, aioclient_mock, hass_ws_clie
 async def test_details(hass, aioclient_mock, hass_ws_client):
     mock_xert(aioclient_mock)
     await set_up(hass, full_entry())
-    details = (await ask(await hass_ws_client(hass), "details", prefix="xert"))["result"]
+    details = (await ask(await hass_ws_client(hass), "details", prefix="pace_rider"))["result"]
     assert details["today_date"] == "2026-12-23"
     assert details["fitness"]["threshold"] == 268.4
     assert (details["pace"]["kind"], details["pace"]["state"], details["pace"]["xss"]) == ("pacer", "behind", -218)
@@ -69,7 +69,7 @@ async def test_graphs_reach_today_without_a_ride(hass, aioclient_mock, hass_ws_c
     client = await hass_ws_client(hass)  # Its sign-in lasts half an hour.
     freezer.move_to("2026-12-24 12:00:00+00:00")
     await entry.runtime_data.groups["fitness"].async_refresh()
-    past = [p for p in (await ask(client, "details", prefix="xert"))["result"]["history"] if not p["planned"]]
+    past = [p for p in (await ask(client, "details", prefix="pace_rider"))["result"]["history"] if not p["planned"]]
     assert [p["day"] for p in past] == ["2026-12-01", "2026-12-21", "2026-12-23", "2026-12-24"]
     assert past[-1] == {
         "day": "2026-12-24",
@@ -84,14 +84,14 @@ async def test_graphs_reach_today_without_a_ride(hass, aioclient_mock, hass_ws_c
     }
     # After midnight, yesterday's figures aren't shown as today's.
     freezer.move_to("2026-12-24 23:01:00+00:00")
-    history = (await ask(client, "details", prefix="xert"))["result"]["history"]
+    history = (await ask(client, "details", prefix="pace_rider"))["result"]["history"]
     assert [p["day"] for p in history if not p["planned"]][-1] == "2026-12-23"
 
 
 async def test_basic_details(hass, aioclient_mock, hass_ws_client):
     mock_xert(aioclient_mock)
     await set_up(hass, basic_entry())
-    details = (await ask(await hass_ws_client(hass), "details", prefix="xert"))["result"]
+    details = (await ask(await hass_ws_client(hass), "details", prefix="pace_rider"))["result"]
     assert details["pace"] is None
     assert details["week"] == []
     assert details["today"]["done"]["total"] == 54
@@ -102,9 +102,9 @@ async def test_yesterdays_plan_is_not_todays(hass, aioclient_mock, hass_ws_clien
     mock_xert(aioclient_mock)
     await set_up(hass, full_entry(left=86400))
     client = await hass_ws_client(hass)  # Its sign-in lasts half an hour.
-    assert (await ask(client, "details", prefix="xert"))["result"]["today"]
+    assert (await ask(client, "details", prefix="pace_rider"))["result"]["today"]
     freezer.move_to("2026-12-23 23:01:00+00:00")
-    details = (await ask(client, "details", prefix="xert"))["result"]
+    details = (await ask(client, "details", prefix="pace_rider"))["result"]
     assert (details["today_date"], details["today"]) == ("2026-12-24", None)
 
 
@@ -119,7 +119,7 @@ async def test_details_has_no_secrets(hass, aioclient_mock, hass_ws_client):
     mock_xert(aioclient_mock)
     await set_up(hass, full_entry())
     client = await hass_ws_client(hass)
-    text = json.dumps([await ask(client, "accounts"), await ask(client, "details", prefix="xert")])
+    text = json.dumps([await ask(client, "accounts"), await ask(client, "details", prefix="pace_rider")])
     assert [w for w in ("ACCESS1", "REFRESH1", "xa_mine", "rider1", "example.com") if w in text] == []
 
 
@@ -128,7 +128,7 @@ async def test_non_admin_can_read(hass, aioclient_mock, hass_ws_client, hass_rea
     await set_up(hass, full_entry())
     client = await hass_ws_client(hass, hass_read_only_access_token)
     assert (await ask(client, "accounts"))["success"]
-    assert (await ask(client, "details", prefix="xert"))["success"]
+    assert (await ask(client, "details", prefix="pace_rider"))["success"]
 
 
 async def test_unloaded_entry_is_left_out(hass, aioclient_mock, hass_ws_client):
@@ -138,7 +138,7 @@ async def test_unloaded_entry_is_left_out(hass, aioclient_mock, hass_ws_client):
     await hass.config_entries.async_unload(entry.entry_id)
     client = await hass_ws_client(hass)
     assert (await ask(client, "accounts"))["result"] == []
-    assert not (await ask(client, "details", prefix="xert"))["success"]
+    assert not (await ask(client, "details", prefix="pace_rider"))["success"]
 
 
 async def test_account_waiting_for_xert_is_still_listed(hass, aioclient_mock, hass_ws_client):
@@ -146,8 +146,8 @@ async def test_account_waiting_for_xert_is_still_listed(hass, aioclient_mock, ha
     await set_up(hass, full_entry())
     client = await hass_ws_client(hass)
     (account,) = (await ask(client, "accounts"))["result"]
-    assert (account["prefix"], account["name"], account["state"]) == ("xert", "Rider One", "waiting")
-    assert not (await ask(client, "details", prefix="xert"))["success"]
+    assert (account["prefix"], account["name"], account["state"]) == ("pace_rider", "Rider One", "waiting")
+    assert not (await ask(client, "details", prefix="pace_rider"))["success"]
 
 
 async def test_account_without_a_sign_in_is_still_listed(hass, aioclient_mock, hass_ws_client):
@@ -167,6 +167,6 @@ async def test_xerts_day_can_be_ahead(hass, aioclient_mock, hass_ws_client, free
     freezer.move_to("2026-12-23 02:00:00+00:00")
     await entry.runtime_data.async_refresh_all()
     await hass.async_block_till_done()
-    details = (await ask(client, "details", prefix="xert"))["result"]
+    details = (await ask(client, "details", prefix="pace_rider"))["result"]
     assert (details["today_date"], details["today"]["day"]) == ("2026-12-22", "2026-12-23")
-    assert hass.states.get("sensor.xert_today_target").state == "92.0"
+    assert hass.states.get("sensor.pace_rider_today_target").state == "92.0"

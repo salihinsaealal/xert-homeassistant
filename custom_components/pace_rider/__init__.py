@@ -21,7 +21,7 @@ from .api import XertClient
 from .auth import token_source
 from .cards import async_register_cards, async_unregister_cards
 from .config_flow import make_prefix
-from .const import ACCESS_FULL, DOMAIN
+from .const import ACCESS_FULL, DOMAIN, NAME
 from .coordinator import XertConfigEntry, XertHub
 from .entity import async_create_account_device
 from .history import HistoryStore, async_clear_statistics, async_daily_check
@@ -102,7 +102,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return False
     if entry.version == 1:
         # 2.x asked for a username or an email address. Neither is kept.
-        name = entry.title.split("@")[0].strip() or "Xert"
+        name = entry.title.split("@")[0].strip() or NAME
         others = hass.config_entries.async_entries(DOMAIN)
         prefix = make_prefix(name, {e.data["prefix"] for e in others if "prefix" in e.data})
         _migrate_entities(hass, entry, prefix)

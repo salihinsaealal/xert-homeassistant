@@ -2,7 +2,7 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fake } from "./fake.mjs";
-import { Road, Bucket, Ticker, PALETTE } from "../../custom_components/xert/frontend/xert-art.js";
+import { Road, Bucket, Ticker, PALETTE } from "../../custom_components/pace_rider/frontend/art.js";
 
 for (const [state, turns] of [["behind", 50], ["on_pace", 90], ["slightly_behind", 90], ["ahead", 110]]) {
   test(`road: ${state} pedals at ${turns} rpm, the pace rider at 90`, () => {
