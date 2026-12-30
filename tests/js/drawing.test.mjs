@@ -5,6 +5,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { fake, fakePictures } from "./fake.mjs";
 import { LIGHTS, roadFacts, roomFacts } from "../../custom_components/pace_rider/frontend/core.js";
 import { Road } from "../../custom_components/pace_rider/frontend/road.js";
+import { Pictures } from "../../custom_components/pace_rider/frontend/scene.js";
 import { Room } from "../../custom_components/pace_rider/frontend/room.js";
 
 const FOLDER = new URL("../../custom_components/pace_rider/frontend/pictures/", import.meta.url);
@@ -93,6 +94,46 @@ test("the light fades over, once the new pictures are there, and the old ones go
   assert.ok(road.fade.t > 0 && road.fade.t < 1);
   for (let i = 0; i < 60; i++) road.frame(1 / 60);
   assert.deepEqual([road.fade.t, road.fade.from, pictures.tidied], [1, null, 1]);
+});
+
+test("the old light stays while the new one can't be had", () => {
+  const pictures = fakePictures(["block-night"]), road = new Road(place(900), pictures);
+  road.update(roadFacts(ROADS.behind), "day");
+  road.frame(1 / 60);
+  road.update(roadFacts(ROADS.behind), "night");
+  for (let i = 0; i < 120; i++) road.frame(1 / 60);
+  road.still();
+  assert.deepEqual([road.fade.t, road.el.attrs["data-light"], road.el.classList.contains("nopic")], [0, "day", false]);
+});
+
+test("a picture that failed is asked for again, less and less often", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let up = false, asked = 0;
+  globalThis.document = { createElement: () => fake() };
+  globalThis.Image = class { decode() { asked++; return up ? Promise.resolve() : Promise.reject(new Error("down")); } };
+  const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+  try {
+    const pictures = new Pictures(), scene = { uses: () => ["block-day"], arrived() {} };
+    pictures.watchers.add(scene);
+    const picture = pictures.get("block", "day");
+    await settle();
+    assert.deepEqual([picture.bad, asked], [true, 2]);
+    t.mock.timers.tick(15000);
+    await settle();
+    assert.equal(asked, 4);
+    t.mock.timers.tick(15000);
+    await settle();
+    assert.equal(asked, 4);
+    up = true;
+    t.mock.timers.tick(15000);
+    await settle();
+    t.mock.timers.tick(20);
+    await settle();
+    assert.deepEqual([picture.ok, picture.bad], [true, false]);
+  } finally {
+    delete globalThis.Image;
+    delete globalThis.document;
+  }
 });
 
 test("without its picture the scene is only words, and nothing breaks", () => {

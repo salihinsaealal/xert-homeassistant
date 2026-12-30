@@ -33,7 +33,7 @@ export class Pictures {
     return this.all.get(key);
   }
 
-  async load(key, picture) {
+  async load(key, picture, wait = 15) {
     const fetch = (again) => {
       const img = new Image();
       img.src = new URL(`./pictures/${key}.avif?v=${PICTURES}${again}`, import.meta.url).href;
@@ -44,15 +44,25 @@ export class Pictures {
       picture.img = await fetch("").catch(() => fetch(`-${Date.now()}`));
       await (this.queue = this.queue.then(() => this.warm(picture.img)));
       picture.ok = true;
+      picture.bad = false;
     } catch {
-      picture.bad = true;
+      picture.bad = true; // Later again, each time after a longer wait: Home Assistant may only be restarting.
+      setTimeout(() => {
+        if (this.all.get(key) !== picture) return;
+        if (this.used().has(key)) this.load(key, picture, Math.min(wait * 2, 3600));
+        else this.all.delete(key);
+      }, wait * 1000);
     }
     for (const scene of this.watchers) scene.arrived();
   }
 
+  used() {
+    return new Set([...this.watchers].flatMap((scene) => scene.uses()));
+  }
+
   /** Forget the pictures no scene uses any more: those of a light that is over. */
   tidy() {
-    const used = new Set([...this.watchers].flatMap((scene) => scene.uses()));
+    const used = this.used();
     for (const key of this.all.keys()) if (!used.has(key)) this.all.delete(key);
   }
 
@@ -116,7 +126,7 @@ export class Scene {
     const { light, from, t } = this.fade, shown = t || !from ? light : from;
     this.el.setAttribute("data-light", shown);
     this.ink = shown === "day" ? "#1a1e21" : "#fff";
-    this.el.classList?.toggle("nopic", this.pictures.get(this.base, light).bad);
+    this.el.classList?.toggle("nopic", this.pictures.get(this.base, shown).bad);
   }
 
   /** The size of the card decides how large the scene is, and how much of the words is above it. */
@@ -164,6 +174,12 @@ export class Scene {
     return !!this.facts && !this.ready(this.fade.light);
   }
 
+  /** Whether the light may change. The old one stays while the new one can't be had. */
+  get due() {
+    const { from, light } = this.fade;
+    return !from || (this.ready(light) && this.pictures.get(this.base, light).ok);
+  }
+
   /** The new light is all there is now. */
   arrive() {
     if (this.fade.t < 1 || !this.fade.from) return;
@@ -181,7 +197,7 @@ export class Scene {
     this.resting = false;
     this.time += dt;
     this.turn = (this.turn + (this.rpm / 60) * dt) % 1;
-    if (this.fade.t || this.ready(this.fade.light)) this.fade.t = Math.min(1, this.fade.t + dt / FADE_SECONDS);
+    if (this.fade.t || this.due) this.fade.t = Math.min(1, this.fade.t + dt / FADE_SECONDS);
     this.arrive();
     this.step(dt);
     if (!this.away) this.draw(); // A long card can have one scene in view and the other not.
@@ -190,7 +206,7 @@ export class Scene {
   still() {
     if (!this.facts) return;
     this.resting = true;
-    if (!this.fade.from || this.ready(this.fade.light)) this.fade.t = 1;
+    if (this.due) this.fade.t = 1;
     this.arrive();
     this.settle();
     this.draw();

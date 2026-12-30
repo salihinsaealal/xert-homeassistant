@@ -123,6 +123,19 @@ test("room: the last ride, and how deep it went", () => {
   assert.equal(deep(0.5).note, "");
 });
 
+test("room: at the limit with reserve left, no share is said", () => {
+  const { ride } = room({ performance: { ...P, last_ride: { ...P.last_ride, deep: 0.5 } } });
+  assert.deepEqual([ride.near, ride.deep, ride.share], ["You went to your limit", 1, ""]);
+  assert.equal(room({ performance: P }).ride.share, "100% of your reserve used");
+});
+
+test("room: the screen has words, and says how far back it goes", () => {
+  assert.equal(room({ performance: P }).screen.words, "New best at 5 min: 326 W. Best power over 90 days: 5 s 902 W, 5 min 326 W, 20 min 272 W.");
+  assert.equal(room().screen.title, "Threshold, 90 days");
+  const short = room({ history: history.slice(-10) }).screen;
+  assert.deepEqual([short.title, short.line[0][0]], ["Threshold", -10]);
+});
+
 test("room: what Xert leaves out is left out", () => {
   const bare = { name: "Ride", day: null, xss: null, rating: null, deep: null, limit: false, time: null, power: null };
   const { ride, screen } = room({ performance: { last_ride: bare, medal: null, curve: [], ride_curve: [], new_best: null } });

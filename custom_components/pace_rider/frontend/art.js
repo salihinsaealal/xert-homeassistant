@@ -100,7 +100,7 @@ export class Ticker {
       for (const item of this.items) item.frame(step);
       this.cost += (performance.now() - from - this.cost) * 0.05;
       this.slow ||= this.cost > HEAVY;
-      const waiting = [...this.items].some((item) => item.waiting);
+      const waiting = !this.items.size || [...this.items].some((item) => item.waiting);
       if (this.mode === "open" && !waiting && (this.left -= step) <= 0) this.sync();
     };
     this.request = requestAnimationFrame(tick);

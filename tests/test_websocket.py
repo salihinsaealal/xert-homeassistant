@@ -5,7 +5,7 @@ import json
 import pytest
 from homeassistant.helpers import entity_registry as er
 
-from .common import TOKEN_URL, basic_entry, full_entry, mock_xert, set_up
+from .common import TOKEN_URL, basic_entry, fixture, full_entry, mock_xert, set_up
 
 
 @pytest.fixture(autouse=True)
@@ -59,6 +59,17 @@ async def test_details(hass, aioclient_mock, hass_ws_client):
     ]
     assert details["breakthroughs"] == ["2026-12-01"]
     assert set(details["updated"]) == {"fitness", "today", "pace", "week", "rides", "history", "performance"}
+
+
+@pytest.mark.parametrize(("zone", "day"), [("America/New_York", "2026-12-22"), ("Asia/Kuala_Lumpur", "2026-12-23")])
+async def test_a_breakthrough_is_on_the_riders_own_day(hass, aioclient_mock, hass_ws_client, zone, day):
+    await hass.config.async_set_time_zone(zone)
+    user = fixture("user")
+    user["last_breakthrough"]["start_date"] = "2026-12-23T01:30:00Z"
+    mock_xert(aioclient_mock, user=user)
+    await set_up(hass, full_entry())
+    details = (await ask(await hass_ws_client(hass), "details", prefix="pace_rider"))["result"]
+    assert details["fitness"]["last_breakthrough"] == day
 
 
 async def test_graphs_reach_today_without_a_ride(hass, aioclient_mock, hass_ws_client, freezer):

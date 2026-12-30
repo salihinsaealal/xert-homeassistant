@@ -83,7 +83,7 @@ export class Room extends Scene {
     const X = (x) => left + ((right - left) * (log(x) - x0)) / (x1 - x0 || 1), Y = (y) => low - ((low - top) * (y - y0)) / (y1 - y0);
     const place = (list) => (list.length > 1 ? smooth(list.map(([x, y]) => [X(x), Y(y)])) : []);
     const marks = kind === "power" ? MARKS.filter(([s]) => log(s) >= x0 - 0.01 && log(s) <= x1 + 0.01).map(([s, text]) => [X(s), text])
-      : [[left, "90 days ago"], [right, "Today"]];
+      : [[left, `${-line[0][0]} days ago`], [right, "Today"]];
     return { left, right, top, low, line: place(line), mine: place(mine), marks, best: best && [X(best[0]), Y(best[1])], names: kind === "power" };
   }
 

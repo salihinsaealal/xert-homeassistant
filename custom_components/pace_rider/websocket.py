@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .coordinator import XertConfigEntry, XertHub
 from .history import LOAD_DONE, fitness_point
-from .models import Today
+from .models import Fitness, Today
 from .sensor import DEVICE_OF, is_over
 
 GRAPH_DAYS = 366
@@ -98,7 +98,7 @@ def ws_details(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
         {
             "today_date": today.isoformat(),
             "updated": _updated(hub),
-            "fitness": _plain(data["fitness"]) if data["fitness"] else None,
+            "fitness": _fitness(data["fitness"]),
             "pace": _plain(data["pace"]) if data.get("pace") else None,
             "today": _today(data["today"]),
             "week": [_plain(day) for day in data.get("week") or ()],
@@ -107,6 +107,16 @@ def ws_details(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
             "performance": _plain(data["performance"]) if data.get("performance") else None,
         },
     )
+
+
+def _fitness(data: Fitness | None) -> dict[str, Any] | None:
+    """Return the breakthrough as a day here. Xert gives a time in UTC."""
+    if not data:
+        return None
+    result = _plain(data)
+    if data.last_breakthrough:
+        result["last_breakthrough"] = dt_util.as_local(data.last_breakthrough).date().isoformat()
+    return result
 
 
 def _today(data: Today | None) -> dict[str, Any] | None:

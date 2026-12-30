@@ -164,9 +164,13 @@ class XertHub:
     def oldest_success(self) -> datetime | None:
         """Since when anything shown may be out of date.
 
-        Groups read less often are left out while they are on schedule.
+        Groups read less often are left out while they are on schedule. No sensor shows performance.
         """
-        groups = [group for group in self.groups.values() if group.update_interval == SHORT or group.last_error]
+        groups = [
+            group
+            for name, group in self.groups.items()
+            if name != "performance" and (group.update_interval == SHORT or group.last_error)
+        ]
         return min((group.last_success for group in groups if group.last_success), default=None)
 
     async def async_start(self) -> None:
@@ -227,14 +231,18 @@ class XertHub:
             await self._client.get("activity", **_period(self._date(), RIDE_DAYS, 1), include_details=1),
             self._sport,
         )
-        newest = rides[0].path if rides else None
-        if self.groups["rides"].last_success and newest != self._newest_ride:
-            for name in ("history", "performance"):
+        self._ride = rides[0] if rides else None  # Before the refresh below, which starts at once and reads it.
+        before, self._newest_ride = self._newest_ride, self._ride.path if self._ride else None
+        if self._newest_ride != before:
+            performance = self.groups["performance"]
+            due = {
+                "history": self.groups["rides"].last_success,
+                "performance": performance.last_success or performance.last_error,
+            }
+            for name in (name for name, ran in due.items() if ran):
                 self.entry.async_create_background_task(
                     self.hass, self.groups[name].async_request_refresh(), f"{DOMAIN} {name} after a ride"
                 )
-        self._newest_ride = newest
-        self._ride = rides[0] if rides else None
         return rides
 
     async def _history(self) -> tuple[Point, ...]:

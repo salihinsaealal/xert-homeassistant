@@ -80,7 +80,7 @@ Every setting is in the card's editor:
 | `motion` | `always` (default), `open` (a few seconds when opened) or `off` | Road, training room, all in one |
 | `range` | `30`, `90` (default) or `365` days | Graph, all in one |
 
-Motion stops by itself when a card is off screen, and when your device asks for less motion. A card loads about 1 to 2 MB of pictures for each light, once.
+Motion stops by itself when a card is off screen, and when your device asks for less motion. Each scene loads 0.4 to 0.8 MB of pictures for each light, once.
 
 A card your account has no data for hides itself. Figures more than two hours old are shown faded, with the time they were last updated.
 

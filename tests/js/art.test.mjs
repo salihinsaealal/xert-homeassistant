@@ -118,7 +118,8 @@ test("ticker: half as many drawings on a slow device", () => {
 
 test("ticker: only when opened starts counting once the pictures are there", () => {
   const thing = { ...item(), waiting: true }, t = new Ticker({}, "open");
-  t.add(thing); t.start(); seen(true); run(10);
+  t.start(); seen(true); run(10); // Nothing to show yet: the data is still on its way.
+  t.add(thing); run(10);
   assert.ok(thing.time > 9);
   thing.waiting = false;
   const before = thing.time;

@@ -4,7 +4,9 @@
 const HERE = new URL(import.meta.url);
 const VERSION = HERE.searchParams.get("v") || "dev";
 const load = (name) => import(new URL(name + HERE.search, HERE).href);
-const [core, { PALETTE, Ticker }, { Road }, { Room, TUBE_INK }] = await Promise.all(["./core.js", "./art.js", "./road.js", "./room.js"].map(load));
+const [core, { PALETTE, Ticker }] = await Promise.all(["./core.js", "./art.js", "./places.js"].map(load));
+await load("./scene.js"); // Before the two that share it: older Safari fails when both wait for it.
+const [{ Road }, { Room, TUBE_INK }] = await Promise.all(["./road.js", "./room.js"].map(load));
 const { bucket, duration, fmt, isStale, lightNow, roadFacts, roomFacts, series, ticks, weekOf } = core;
 export const { chooseAccount, sectionsFor } = core;
 
@@ -49,7 +51,7 @@ const CSS = `
   .room .tag b { font-size: 12px; font-weight: 600; }
   .room.wide .tag b { font-size: 15px; }
   .nopic { height: auto !important; min-height: 0; padding: 14px 16px; }
-  .nopic .words { position: static; max-width: none; }
+  .nopic .words { position: relative; left: 0; top: 0; max-width: none; }
   .nopic .tag, .nopic .shade, .nopic canvas { display: none; }
   .inwords { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .nopic + .inwords { position: static; width: auto; height: auto; clip-path: none; white-space: normal; margin-bottom: 12px; }
@@ -141,17 +143,17 @@ function roadHtml({ details, account, dark, ui, sections = [] }) {
 function roomHtml({ details, account }) {
   const f = details.fitness;
   if (!f) return note("Waiting for your fitness from Xert.");
-  const { tubes, ride } = roomFacts(details);
+  const { tubes, ride, screen } = roomFacts(details);
   const stats = [
     ...Object.entries(tubes).map(([key, t]) => [`fitness.${core.TUBE_SENSORS[key]}`, t.text, t.name, { dot: TUBE_INK[key], change: t.change }]),
     ["fitness.stars", known(f.stars) && `${fmt(f.stars)} ★`, f.level || "Stars"],
     ...loadStats(f),
   ];
   const changes = Object.values(tubes).some((t) => t.change);
-  return `<div class="place room"></div>${statsHtml(account, stats) || note("Xert has no fitness for this account yet.")}
+  return `<div class="place room"></div>${screen.words ? `<div class="inwords">${esc(screen.words)}</div>` : ""}${statsHtml(account, stats) || note("Xert has no fitness for this account yet.")}
     ${changes ? '<div class="small">Changes are over the last 30 days.</div>' : ""}${ride ? `<h3>Last ride</h3><div class="strong">${esc(ride.name)}</div>${ride.about ? note(ride.about) : ""}${
       ride.near ? `<div class="gap"><div class="meter" aria-hidden="true"><i class="deep" style="width:${Math.round(ride.deep * 100)}%;background-size:${Math.round(100 / Math.max(ride.deep, 0.01))}% 100%"></i></div>
-      <div class="between"><b>${esc(ride.near)}</b><span>${Math.round(ride.deep * 100)}% of your reserve used</span></div>${ride.note ? note(ride.note) : ""}</div>` : ""}` : ""}`;
+      <div class="between"><b>${esc(ride.near)}</b><span>${esc(ride.share)}</span></div>${ride.note ? note(ride.note) : ""}</div>` : ""}` : ""}`;
 }
 
 const weekday = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });

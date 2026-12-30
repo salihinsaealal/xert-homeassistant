@@ -1,9 +1,12 @@
 """Each group is fetched on its own, and says clearly what is wrong."""
 
+from datetime import timedelta
+
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.pace_rider.const import API_URL, DOMAIN
 from custom_components.pace_rider.models import Pace
@@ -313,9 +316,32 @@ async def test_performance_of_another_ride_isnt_kept(hass, aioclient_mock):
     mock_xert(aioclient_mock, activity=newer)
     aioclient_mock.get(f"{API_URL}activity/ride9/analysis", status=500, json={"error": "server_error"})
     await hub.groups["rides"].async_refresh()
-    await hub.groups["performance"].async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
     ride = hub.groups["performance"].data.last_ride
     assert (ride.name, ride.deep, ride.rating) == ("Evening ride", None, None)
+
+
+async def test_performance_gets_a_ride_that_came_late(hass, aioclient_mock):
+    mock_xert(aioclient_mock, activity={"activities": []})
+    entry = full_entry()
+    await set_up(hass, entry)
+    hub = entry.runtime_data
+    await hass.async_block_till_done(wait_background_tasks=True)
+    hub.groups["rides"].last_success = None  # As when the first call had failed.
+    mock_xert(aioclient_mock)
+    await hub.groups["rides"].async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hub.groups["performance"].data.last_ride.name == "Lunch ride"
+
+
+async def test_failed_performance_doesnt_make_the_sensors_old(hass, aioclient_mock):
+    mock_xert(aioclient_mock)
+    entry = full_entry()
+    await set_up(hass, entry)
+    hub = entry.runtime_data
+    group = hub.groups["performance"]
+    group.last_error, group.last_success = "server_error", dt_util.utcnow() - timedelta(hours=7)
+    assert hub.oldest_success > dt_util.utcnow() - timedelta(minutes=1)
 
 
 async def test_performance_without_a_ride(hass, aioclient_mock):

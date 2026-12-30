@@ -198,7 +198,7 @@ const TUBES = [
 export const TUBE_SENSORS = { threshold: "threshold_power", high: "high_intensity_energy", peak: "peak_power" };
 const STEADY = 0.02; // Less than 2% in 30 days is no trend.
 
-const daysAgo = (day, today) => Math.round((parse(today) - parse(day.slice(0, 10))) / DAY);
+const daysAgo = (day, today) => Math.round((parse(today) - parse(day)) / DAY);
 const agoText = (n) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`);
 const upper = (s) => s && s[0].toUpperCase() + s.slice(1);
 const withUnit = (value, unit, digits) =>
@@ -229,28 +229,37 @@ function lengthText(seconds) {
   return seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${fmt(seconds / 3600)} h`;
 }
 
+/** The screen in words, for screen readers and for when there is no picture. */
+function powerWords({ curve, new_best: best }) {
+  const some = curve.filter(([s]) => [5, 60, 300, 1200].includes(s));
+  const list = (some.length ? some : curve).map(([s, w]) => `${lengthText(s)} ${fmt(w)} W`).join(", ");
+  return `${best ? `New best at ${lengthText(best[0])}: ${fmt(best[1])} W. ` : ""}Best power over 90 days: ${list}.`;
+}
+
 /** The screen on the wall: best power, or without it the threshold over 90 days, or only today's number. */
 function screenFacts({ performance: p, history, fitness, today_date: now }) {
   if (p?.curve?.length > 1) {
     const best = p.new_best;
     return {
       kind: "power", title: best ? `New best at ${lengthText(best[0])}` : "Best power, 90 days",
-      value: best ? `${fmt(best[1])} W` : "", line: p.curve, mine: p.ride_curve?.length > 1 ? p.ride_curve : [], best,
+      value: best ? `${fmt(best[1])} W` : "", line: p.curve, words: powerWords(p), mine: p.ride_curve?.length > 1 ? p.ride_curve : [], best,
     };
   }
   const line = series(history || [], "threshold_power", 90, now).past.map((point) => [point.at, point.value]);
   const value = known(fitness?.threshold) ? `${fmt(fitness.threshold)} W` : "";
-  return { kind: "threshold", title: line.length > 1 ? "Threshold, 90 days" : "Threshold", value, line: line.length > 1 ? line : [], mine: [], best: null };
+  return { kind: "threshold", title: line.length > 1 && line[0][0] < -80 ? "Threshold, 90 days" : "Threshold", words: "", value, line: line.length > 1 ? line : [], mine: [], best: null };
 }
 
 function rideFacts(ride, now) {
   if (!ride) return null;
   const facts = [ride.day && agoText(daysAgo(ride.day, now)), ride.rating && ride.rating.toLowerCase(), known(ride.xss) && `${fmt(ride.xss)} XSS`];
-  const result = { name: ride.name, about: upper(facts.filter(Boolean).join(", ")), deep: null, near: "", note: "" };
+  const result = { name: ride.name, about: upper(facts.filter(Boolean).join(", ")), deep: null, share: "", near: "", note: "" };
   if (!known(ride.deep) && !ride.limit) return result;
-  const deep = ride.limit ? Math.max(ride.deep ?? 1, 0.95) : ride.deep, atLimit = deep >= 0.95;
+  const deep = ride.limit ? 1 : ride.deep, atLimit = deep >= 0.95;
+  // A limit can be reached with reserve left in another system. Then the share would say something else.
+  const share = known(ride.deep) && (ride.deep >= 0.95 || !ride.limit) ? `${Math.round(ride.deep * 100)}% of your reserve used` : "";
   return {
-    ...result, deep: known(ride.deep) ? ride.deep : 1,
+    ...result, deep, share,
     near: atLimit ? "You went to your limit" : deep >= 0.4 ? "Not to your limit" : "Far from your limit",
     note: atLimit && ride.time > 0 && known(ride.power) ? `After ${lengthText(ride.time)}, at ${fmt(ride.power)} W` : "",
   };
