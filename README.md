@@ -88,7 +88,7 @@ For a complete view to paste, see [dashboard/cards.yaml](dashboard/cards.yaml).
 
 ### The training room
 
-- **Tubes:** how high each value is within your own past year. The small arrow is where it was 30 days ago.
+- **Bars:** where you are now, not goals to fill. The gold line is your best in the past year, and the small arrow is where you were 30 days ago.
 - **Screen:** your best power for each length of time over 90 days, and that of your last ride day. Without your own Xert app, it shows your threshold.
 - **Medal and gold jersey:** for three days after a breakthrough.
 - **Light under the trainer:** blue after an easy ride, red after one that went to your limit.

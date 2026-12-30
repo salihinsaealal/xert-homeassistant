@@ -38,7 +38,7 @@ export class Room extends Scene {
   tubes = Object.fromEntries(TUBES.map((t) => [t, { level: 0, speed: 0 }]));
 
   markup() {
-    return TUBES.map((t) => `<div class="tag at-${t}" aria-hidden="true"><b></b></div>`).join("");
+    return TUBES.map((t) => `<div class="tag at-${t}" aria-hidden="true"><b></b><span></span></div>`).join("");
   }
 
   needs() {
@@ -51,7 +51,7 @@ export class Room extends Scene {
     this.y = h - H * this.k * 0.945;
   }
 
-  /** On a phone there is no room for the units. */
+  /** On a phone the units stand under the numbers, as there is no room beside them. */
   dress() {
     super.dress();
     const names = JSON.stringify([this.phone, TUBES.map((t) => this.facts.tubes[t]?.text ?? "")]);
@@ -59,7 +59,9 @@ export class Room extends Scene {
     this.names = names;
     for (const t of TUBES) {
       const text = this.facts.tubes[t]?.text ?? "";
-      this.el.querySelector(`.at-${t} b`).textContent = this.phone ? text.split(" ")[0] : text;
+      const [number, unit = ""] = this.phone ? text.split(" ") : [text];
+      this.el.querySelector(`.at-${t} b`).textContent = number;
+      this.el.querySelector(`.at-${t} span`).textContent = unit;
     }
   }
 
@@ -259,6 +261,14 @@ export class Room extends Scene {
     pen.moveTo(...at(0.12, 1 - level));
     pen.lineTo(...at(0.88, 1 - level));
     pen.stroke();
+    if (facts.top !== null) { // The best in a year.
+      pen.strokeStyle = "#ffd257";
+      pen.lineWidth = 5;
+      pen.beginPath();
+      pen.moveTo(...at(-0.2, 1 - facts.top));
+      pen.lineTo(...at(1.2, 1 - facts.top));
+      pen.stroke();
+    }
     if (facts.mark === null) return;
     const [x, y] = at(-0.75, 1 - facts.mark); // Where it was 30 days ago.
     this.quad([at(-0.12, 1 - facts.mark), [x, y - 8], [x, y + 8]]);

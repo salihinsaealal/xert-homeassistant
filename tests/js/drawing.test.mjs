@@ -52,6 +52,15 @@ test("every state draws in every light, on a phone and wide", () => {
   }
 });
 
+test("the numbers over the bars always have their unit", () => {
+  for (const [width, words] of [[390, ["268", "W", "22.4", "kJ"]], [900, ["268 W", "", "22.4 kJ", ""]]]) {
+    const scene = new Room(place(width), fakePictures());
+    scene.update(roomFacts(base), "day");
+    const said = ["threshold", "high"].flatMap((t) => ["b", "span"].map((n) => scene.el.querySelector(`.at-${t} ${n}`).textContent));
+    assert.deepEqual(said, words);
+  }
+});
+
 test("moving ends where a still picture is", () => {
   const facts = roadFacts(ROADS.behind), moving = new Road(place(900), fakePictures()), still = new Road(place(900), fakePictures());
   for (const scene of [moving, still]) scene.update(facts, "day");

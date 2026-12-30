@@ -89,16 +89,20 @@ test("room: tubes are filled against the rider's own year", () => {
   const { threshold, high } = room({ fitness: { ...FIT, threshold: 280 } }).tubes;
   assert.ok(Math.abs(threshold.level - 0.9) < 1e-9);
   assert.ok(threshold.mark < threshold.level && threshold.mark > 0.25);
-  assert.match(threshold.change, /^\+\d+ W$/);
+  assert.match(threshold.change, /^\+\d+ W in 30 days$/);
+  assert.deepEqual([threshold.best, threshold.top], ["Best in a year", threshold.level]);
+  const below = room({ fitness: { ...FIT, threshold: 252 } }).tubes.threshold;
+  assert.equal(below.best, "Best 270 W");
+  assert.ok(below.top > below.level && below.top <= 1);
   assert.equal(high.text, "22.4 kJ");
-  assert.equal(high.change, "+0.4 kJ");
-  assert.equal(room({ fitness: { ...FIT, high_intensity: 22.01 } }).tubes.high.change, "steady");
+  assert.equal(high.change, "+0.4 kJ in 30 days");
+  assert.equal(room({ fitness: { ...FIT, high_intensity: 22.01 } }).tubes.high.change, "Steady for 30 days");
 });
 
 test("room: a new rider has tubes without marks", () => {
   const { tubes, title } = room({ history: history.slice(-10) });
   assert.equal(title, "Your numbers");
-  for (const t of Object.values(tubes)) assert.deepEqual([t.level, t.mark, t.change], [0.6, null, ""]);
+  for (const t of Object.values(tubes)) assert.deepEqual([t.level, t.mark, t.change, t.best, t.top], [0.6, null, "", "", null]);
 });
 
 test("room: no mark when nothing was measured about 30 days ago", () => {

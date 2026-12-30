@@ -49,6 +49,7 @@ const CSS = `
   .wide .tag { font-size: 14px; }
   .wide .tag b { font-size: 24px; }
   .room .tag b { font-size: 12px; font-weight: 600; }
+  .room .tag { font-size: 11px; text-align: center; }
   .room.wide .tag b { font-size: 15px; }
   .nopic { height: auto !important; min-height: 0; padding: 14px 16px; }
   .nopic .words { position: relative; left: 0; top: 0; max-width: none; }
@@ -105,7 +106,7 @@ function statsHtml(account, list) {
   const shown = list.filter(([, value]) => value);
   return shown.length ? `<div class="stats">${shown.map(([key, value, label, { dot, wider, change } = {}]) =>
     `<button class="stat${wider ? " wider" : ""}" data-entity="${esc(account.entities[key] || "")}"><b>${esc(value)}</b><span>${
-      dot ? `<i style="background:${dot}"></i>` : ""}${esc(label)}</span>${change ? `<span class="change">${esc(change)}</span>` : ""}</button>`).join("")}</div>` : "";
+      dot ? `<i style="background:${dot}"></i>` : ""}${esc(label)}</span>${[change].flat().filter(Boolean).map((c) => `<span class="change">${esc(c)}</span>`).join("")}</button>`).join("")}</div>` : "";
 }
 
 const loadStats = (f) => [
@@ -145,13 +146,13 @@ function roomHtml({ details, account }) {
   if (!f) return note("Waiting for your fitness from Xert.");
   const { tubes, ride, screen } = roomFacts(details);
   const stats = [
-    ...Object.entries(tubes).map(([key, t]) => [`fitness.${core.TUBE_SENSORS[key]}`, t.text, t.name, { dot: TUBE_INK[key], change: t.change }]),
+    ...Object.entries(tubes).map(([key, t]) => [`fitness.${core.TUBE_SENSORS[key]}`, t.text, t.name, { dot: TUBE_INK[key], change: [t.best, t.change] }]),
     ["fitness.stars", known(f.stars) && `${fmt(f.stars)} ★`, f.level || "Stars"],
     ...loadStats(f),
   ];
-  const changes = Object.values(tubes).some((t) => t.change);
+  const all = Object.values(tubes), best = all.some((t) => t.top !== null), arrow = all.some((t) => t.mark !== null);
   return `<div class="place room"></div>${screen.words ? `<div class="inwords">${esc(screen.words)}</div>` : ""}${statsHtml(account, stats) || note("Xert has no fitness for this account yet.")}
-    ${changes ? '<div class="small">Changes are over the last 30 days.</div>' : ""}${ride ? `<h3>Last ride</h3><div class="strong">${esc(ride.name)}</div>${ride.about ? note(ride.about) : ""}${
+    ${best ? note(`The bars show you now. The gold line is your best in the past year${arrow ? ", and the arrow is 30 days ago" : ""}.`) : ""}${ride ? `<h3>Last ride</h3><div class="strong">${esc(ride.name)}</div>${ride.about ? note(ride.about) : ""}${
       ride.near ? `<div class="gap"><div class="meter" aria-hidden="true"><i class="deep" style="width:${Math.round(ride.deep * 100)}%;background-size:${Math.round(100 / Math.max(ride.deep, 0.01))}% 100%"></i></div>
       <div class="between"><b>${esc(ride.near)}</b><span>${esc(ride.share)}</span></div>${ride.note ? note(ride.note) : ""}</div>` : ""}` : ""}`;
 }

@@ -92,6 +92,8 @@ const SHOWN = [
       last_ride: { ...ride, day: day(0), deep: 1, limit: true, rating: "Very Hard", time: 1440, power: 412 } } }],
   ["Easy ride", "pace-rider-fitness-card", { ...base, performance: { ...performance_, last_ride: { ...ride, name: "Easy spin", rating: "Easy", xss: 31, deep: 0.12 } } }],
   ["Fading", "pace-rider-fitness-card", { ...base, fitness: { ...base.fitness, threshold: 245, high_intensity: 20.9, peak_power: 985 } }],
+  ["After a long break", "pace-rider-fitness-card", { ...base, fitness: { ...base.fitness, status: "Detraining", stars: 0.7, level: "Untrained", threshold: 150, high_intensity: 15, peak_power: 741, recovery_hours: 0 },
+    history: history.filter((p) => !p.planned).map((p, i, all) => ({ ...p, threshold_power: 150 + 21 * Math.sin((3 * (all.length - 1 - i)) / 90) ** 2, high_intensity_energy: 15 + 2.2 * Math.sin((all.length - 1 - i) / 30) ** 2, peak_power: 741 + 350 * Math.sin((all.length - 1 - i) / 60) ** 2 })) }],
   ["Training room on basic access", "pace-rider-fitness-card", basicData, basic],
   ["Training room on the first day", "pace-rider-fitness-card", { ...base, history: [], breakthroughs: [], performance: null }],
   ["Week", "pace-rider-week-card", base],

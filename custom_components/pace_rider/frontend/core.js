@@ -204,23 +204,25 @@ const upper = (s) => s && s[0].toUpperCase() + s.slice(1);
 const withUnit = (value, unit, digits) =>
   `${value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${unit}`;
 
-/** One tube: how full, where it was 30 days ago, and the change since. Filled against the rider's own year. */
+/** One tube: how full, its best in a year, where it was 30 days ago, and the change since. Filled against the rider's own year. */
 function tube([, field, key, name, unit, digits], { fitness, history, today_date: now }) {
   const value = fitness?.[field];
   if (!known(value)) return null;
   const past = (history || []).filter((p) => !p.planned && known(p[key])).map((p) => ({ ago: daysAgo(p.day, now), value: p[key] }))
     .filter((p) => p.ago >= 0 && p.ago <= 365);
-  const facts = { name, value, text: withUnit(value, unit, digits), level: 0.6, mark: null, change: "", share: null };
+  const facts = { name, value, text: withUnit(value, unit, digits), level: 0.6, mark: null, change: "", share: null, best: "", top: null };
   if (!past.some((p) => p.ago >= 30)) return facts;
   const values = [value, ...past.map((p) => p.value)], lo = Math.min(...values), hi = Math.max(...values);
   const height = (v) => (hi - lo > 1e-9 ? 0.25 + (0.65 * (v - lo)) / (hi - lo) : 0.6);
   facts.level = height(value);
+  facts.top = height(hi);
+  facts.best = value >= hi ? "Best in a year" : `Best ${withUnit(hi, unit, digits)}`;
   const then = past.reduce((best, p) => (Math.abs(p.ago - 30) < Math.abs(best.ago - 30) ? p : best));
   if (Math.abs(then.ago - 30) > 7) return facts;
   const step = 10 ** digits, diff = Math.round((value - then.value) * step) / step;
   facts.mark = height(then.value);
   facts.share = then.value ? (value - then.value) / then.value : 0;
-  facts.change = diff ? `${diff > 0 ? "+" : "−"}${withUnit(Math.abs(diff), unit, digits)}` : "steady";
+  facts.change = diff ? `${diff > 0 ? "+" : "−"}${withUnit(Math.abs(diff), unit, digits)} in 30 days` : "Steady for 30 days";
   return facts;
 }
 
