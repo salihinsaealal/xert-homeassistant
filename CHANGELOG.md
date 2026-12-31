@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0] - 2026-12-31
+
+The first stable version 4. It has everything from the test versions below.
+
+**Breaking:** this version is set up as a new integration, so you can't update from version 3 in the usual way. Follow the [upgrade guide](UPGRADE_GUIDE.md), or the short list under 4.0.0b1 below. From a 4.1.0 test version, just update and restart.
+
+### Added
+
+- The road and the training room as moving 3D scenes, by day, dusk and night, with today's load in three glass tanks.
+- The training room shows your threshold, high intensity and peak power now, 30 days ago and at your best in the past year. With your own Xert app, it also shows your best power over 90 days and how deep your last ride went.
+- A medal and a gold jersey after a breakthrough.
+
+### Changed
+
+- The internal name is `pace_rider` instead of `xert`, in sensors, the action, statistics and cards.
+- The pace card also shows today's load, so the today card isn't offered any more. One you already have still works.
+- Signing in asks Xert for one permission less.
+
+### Removed
+
+- The automatic upgrade from version 2.
+
+---
+
 ## [4.1.0b3] - 2026-12-31
 
 ### Fixed

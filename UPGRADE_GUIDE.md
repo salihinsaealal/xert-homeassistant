@@ -8,7 +8,7 @@ Your Marketplace or HACS may refuse the update until you do this. Version 3 keep
 
 1. Check that you have Home Assistant 2026.2 or newer, and make a backup. Then go to **Settings**, **Devices & services**, **Pace Rider**, and delete each account. This also removes the old cards and the old statistics.
 2. Remove Pace Rider in the Marketplace, or in HACS on older Home Assistant, and restart Home Assistant.
-3. Install Pace Rider again, version 4 or newer, and restart once more. While version 4 is a beta, you have to choose it from the list of versions.
+3. Install Pace Rider again, version 4 or newer, and restart once more.
 4. Add it under **Settings**, **Devices & services**, and sign in with the same Client ID, or key and secret, as before. With more than one account, add them in the same order and with the same names, or their sensors swap. The [README](README.md#connect-your-xert-account) describes both.
 5. Change your dashboards and automations with the table below. For a complete view to paste, see [dashboard/cards.yaml](dashboard/cards.yaml).
 
