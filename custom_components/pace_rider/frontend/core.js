@@ -198,6 +198,17 @@ const TUBES = [
 export const TUBE_SENSORS = { threshold: "threshold_power", high: "high_intensity_energy", peak: "peak_power" };
 const STEADY = 0.02; // Less than 2% in 30 days is no trend.
 
+const JUMP_DAYS = 7, JUMP = 0.75;
+
+/** Without the jumps: values that stand a third or more above a reading on both sides, within days. Real fitness fades slowly. */
+function withoutJumps(points) {
+  const low = (p, side) => points.some((q) => {
+    const days = (p.ago - q.ago) * side;
+    return days > 0 && days <= JUMP_DAYS && q.value < p.value * JUMP;
+  });
+  return points.filter((p) => !(low(p, 1) && low(p, -1)));
+}
+
 const daysAgo = (day, today) => Math.round((parse(today) - parse(day)) / DAY);
 const agoText = (n) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`);
 const upper = (s) => s && s[0].toUpperCase() + s.slice(1);
@@ -208,8 +219,9 @@ const withUnit = (value, unit, digits) =>
 function tube([, field, key, name, unit, digits], { fitness, history, today_date: now }) {
   const value = fitness?.[field];
   if (!known(value)) return null;
-  const past = (history || []).filter((p) => !p.planned && known(p[key])).map((p) => ({ ago: daysAgo(p.day, now), value: p[key] }))
-    .filter((p) => p.ago >= 0 && p.ago <= 365);
+  const measured = (history || []).filter((p) => !p.planned && known(p[key])).map((p) => ({ ago: daysAgo(p.day, now), value: p[key] }))
+    .filter((p) => p.ago > 0);
+  const past = withoutJumps([...measured, { ago: 0, value }]).filter((p) => p.ago <= 365);
   const facts = { name, value, text: withUnit(value, unit, digits), level: 0.6, mark: null, change: "", share: null, best: "", top: null };
   if (!past.some((p) => p.ago >= 30)) return facts;
   const values = [value, ...past.map((p) => p.value)], lo = Math.min(...values), hi = Math.max(...values);

@@ -99,6 +99,27 @@ test("room: tubes are filled against the rider's own year", () => {
   assert.equal(room({ fitness: { ...FIT, high_intensity: 22.01 } }).tubes.high.change, "Steady for 30 days");
 });
 
+const highOn = (days, today = 15) => room({
+  fitness: { ...FIT, high_intensity: today }, history: days.map(([ago, high]) => ({ day: day(ago), high_intensity_energy: high })),
+}).tubes.high;
+
+test("room: a jump that is gone within days is not a best", () => {
+  const high = highOn([[300, 22.5], [130, 19], [127, 19.2], [125, 34], [124, 34.6], [122, 12], [118, 14.5], [30, 14]]);
+  assert.equal(high.best, "Best 22.5 kJ");
+  assert.ok(Math.abs(high.top - 0.9) < 1e-9);
+});
+
+test("room: a best that fades slowly, or that came just now, still counts", () => {
+  assert.equal(highOn([[100, 15], [98, 24], [95, 23.5], [90, 22], [60, 18]]).best, "Best 24.0 kJ");
+  assert.equal(highOn([[100, 15], [98, 24], [60, 15]]).best, "Best 24.0 kJ", "nothing measured soon after it");
+  assert.equal(highOn([[40, 15], [2, 15]], 24).best, "Best in a year");
+});
+
+test("room: the arrow of 30 days ago never stands on such a jump", () => {
+  const high = highOn([[60, 15], [32, 15], [30, 32], [28, 15]]);
+  assert.equal(high.change, "Steady for 30 days");
+});
+
 test("room: a new rider has tubes without marks", () => {
   const { tubes, title } = room({ history: history.slice(-10) });
   assert.equal(title, "Your numbers");
